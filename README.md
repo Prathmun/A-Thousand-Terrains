@@ -11,7 +11,7 @@ Early days: right now this is a bare Godot project with an empty main scene.
 1. Install [Godot 4](https://godotengine.org/download) (the standard build, not .NET).
 2. Clone this repo:
    ```
-   git clone https://github.com/prathmun/a-thousand-terrains.git
+   git clone https://github.com/Prathmun/A-Thousand-Terrains.git
    ```
 3. In Godot's Project Manager, choose **Import**, pick the `project.godot` file
    in the cloned folder, then **Import & Edit**.
