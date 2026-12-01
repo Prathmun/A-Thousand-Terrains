@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/orc.gd" id="1_orc"]
+[ext_resource type="Texture2D" path="res://art/stock/kenney-micro-roguelike-1.2/Tiles/Colored/tile_0011.png" id="2_tex"]
+
+[node name="Orc" type="Sprite2D"]
+texture = ExtResource("2_tex")
+centered = false
+script = ExtResource("1_orc")

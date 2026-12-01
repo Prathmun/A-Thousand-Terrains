@@ -27,3 +27,4 @@ window/stretch/scale_mode="integer"
 
 textures/canvas_textures/default_texture_filter=0
 2d/snap/snap_2d_transforms_to_pixel=true
+environment/defaults/default_clear_color=Color(0.082, 0.086, 0.086, 1)
