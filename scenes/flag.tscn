@@ -1,7 +1,0 @@
-[gd_scene load_steps=2 format=3]
-
-[ext_resource type="Texture2D" path="res://art/flags/orc-flag-tier1-base.png" id="1_tex"]
-
-[node name="Flag" type="Sprite2D"]
-texture = ExtResource("1_tex")
-centered = false
