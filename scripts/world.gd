@@ -11,10 +11,10 @@ const START_ORCS := 3
 
 const ORC_SIGHT := 2.0                      # tiles, from the orc's tile centre
 # Trees spawn on any free tile of the map, with no cap: the wilderness can
-# become a forest. Start count and rate are milestone 2's density scaled to
-# the whole map (there: 4 to start on 172 tiles, one every 5 s).
+# become a forest. The start count is milestone 2's density scaled to
+# the whole map for the start count (there: 4 on 172 tiles).
 const TREE_START := 25                      # 1056 tiles / 43
-const TREE_SPAWN_SECONDS := 0.8             # 5 s * 172 / 1056
+const TREE_SPAWN_SECONDS := 1.25            # one new tree every 1.25 s
 const VISION_SECONDS := 0.25                # how often sight is recomputed
 const THINK_SECONDS := 0.5                  # how often each faction decides what to buy
 
