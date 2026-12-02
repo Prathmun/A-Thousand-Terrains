@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b4r2u88eqpwlr"
-path="res://.godot/imported/flag_placeholder.png-4f35f483f989ae1921fa9564fe468584.ctex"
+uid="uid://cynsiqskijt4e"
+path="res://.godot/imported/orc-flag-under-attack.png-7b5a3246dde26542852e38f270e1f8c5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/placeholder/flag_placeholder.png"
-dest_files=["res://.godot/imported/flag_placeholder.png-4f35f483f989ae1921fa9564fe468584.ctex"]
+source_file="res://art/flags/orc-flag-under-attack.png"
+dest_files=["res://.godot/imported/orc-flag-under-attack.png-7b5a3246dde26542852e38f270e1f8c5.ctex"]
 
 [params]
 

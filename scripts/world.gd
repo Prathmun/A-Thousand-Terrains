@@ -4,7 +4,7 @@ extends Node2D
 
 const TILE := 8
 const MAP_SIZE := Vector2i(40, 22)          # 320 x 176 px; fits the 320x180 viewport
-const FLAG_SIZE := Vector2i(2, 2)           # flag covers 2x2 tiles
+const FLAG_SIZE := Vector2i(2, 3)           # flag covers 2x3 tiles (16x24 px banner)
 const RADIUS_TILES := 6                     # faction radius, measured out from the flag's edge
 const ORC_COUNT := 3
 
@@ -14,7 +14,8 @@ const EDGE_COLOR := Color("4a5252")         # 1px line along the radius border
 
 const OrcScene := preload("res://scenes/orc.tscn")
 
-## Top-left tile of the flag. Computed so the 2x2 flag sits at the map's centre.
+## Top-left tile of the flag. Computed so the 2x3 flag sits at the map's centre
+## (the map is 22 tiles tall, so it sits half a tile above true centre).
 var flag_origin: Vector2i = (MAP_SIZE - FLAG_SIZE) / 2
 ## Tiles an orc may stand on: inside the radius, not under the flag.
 var walkable: Dictionary = {}               # Vector2i -> true
