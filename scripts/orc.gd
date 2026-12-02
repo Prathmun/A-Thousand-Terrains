@@ -5,7 +5,7 @@ extends Sprite2D
 ##   3. gather: carry its log to the main flag, pick up a log, slam a tree
 ##   4. seek a fight inside its territory, enemy buildings first
 ##   5. wander
-## It acts on anything on its faction's revealed map, never leaves its own territory,
+## It only targets what is in its faction's current sight, never leaves its own territory,
 ## and re-plans its path every step.
 
 const STEP_TIME := 0.25                     # seconds to slide one tile

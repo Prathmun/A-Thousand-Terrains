@@ -21,12 +21,14 @@ var buildings: Array = []                   # every building, main flag included
 var orcs: Array = []
 ## Tiles inside the radius of any finished flag.
 var territory: Dictionary = {}              # Vector2i -> true
-## Tiles the faction can see right now (orc and flag sight).
+## Tiles in the current sight of one of the faction's orcs or flags. The
+## faction can only target (attack, harvest, aim expansions at) what is here.
 var visible: Dictionary = {}                # Vector2i -> true
-## Every tile the faction has ever seen: its revealed map. The faction acts
-## on anything inside it.
+## Every tile the faction has ever seen. Used only for showing last-known
+## ground on screen; nothing is targeted from it.
 var revealed: Dictionary = {}               # Vector2i -> true
-## Where the enemy was last seen (a building centre wins over an orc), or null.
+## Where the enemy was last seen (a building centre wins over an orc), or
+## null. For reports only; decisions use current sight.
 var enemy_target = null
 var enemy_target_is_building := false
 
@@ -46,8 +48,13 @@ func cap() -> int:
 	return c
 
 
-## Is `t` on the faction's revealed map? Targets are picked from these tiles.
+## Is `t` in the faction's current sight? Targets are picked from these tiles.
 func sees(t: Vector2i) -> bool:
+	return visible.has(t)
+
+
+## Has the faction ever seen `t`? (For drawing last-known ground.)
+func has_seen(t: Vector2i) -> bool:
 	return revealed.has(t)
 
 

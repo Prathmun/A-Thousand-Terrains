@@ -1,25 +1,22 @@
 extends Node2D
 ## Two orc factions on a wide map. Each has a main flag, a radius around it,
-## orcs that gather, build and fight on their own, and a fog: a faction acts
-## only on its revealed map (every tile its orcs and flags have seen). The
-## screen shows the cyan (player) faction's view.
+## orcs that gather, build and fight on their own, and line of sight: a
+## faction can only target what is in the current sight of one of its orcs or
+## flags. The screen shows the cyan (player) faction's view; ground it has
+## seen before shows its last-known state until it is seen again.
 
 const TILE := 8
 const MAP_SIZE := Vector2i(44, 24)          # 352 x 192 px; the viewport size
 const START_ORCS := 3
 
 const ORC_SIGHT := 2.0                      # tiles, from the orc's tile centre
-const TREE_WILD_START := 15                 # trees outside both territories at the start
-const TREE_WILD_MAX := 25
-const TREE_TERRITORY_START := 6             # trees in each faction's territory at the start
-const TREE_TERRITORY_MIN_MAX := 10         # tree cap in a faction's land is the larger of this...
-const LAND_PER_TREE := 18                   # ...and one tree per this many land tiles
-const TREE_SPAWN_SECONDS := 1.0             # how often the spawner runs
-const LAND_TREES_PER_SECOND := 1.0 / 516.0  # per land tile: a 172-tile start grows a tree every 3 s
-const WILD_SPAWN_EVERY := 3                 # spawner runs between wild-tree spawns
+# Trees spawn anywhere on the map, at milestone 2's density scaled to the
+# whole map (there: 4 to start and 10 at most on 172 tiles, one every 5 s).
+const TREE_START := 25                      # 1056 tiles / 43
+const TREE_MAX := 62                        # 1056 tiles / 17
+const TREE_SPAWN_SECONDS := 0.8             # 5 s * 172 / 1056
 const VISION_SECONDS := 0.25                # how often sight is recomputed
 const THINK_SECONDS := 0.5                  # how often each faction decides what to buy
-const SITE_ABANDON_SECONDS := 60.0          # a site with no work for this long is given up
 
 const GROUND_COLOR := Color("151616")
 const LAND_COLORS := [Color("1c2a2d"), Color("2b1d27")]   # territory ground, per faction
@@ -56,8 +53,10 @@ var game_time := 0.0
 var winner = null
 var reveal := false                         # dev flag --reveal: draw everything, no fog
 
-var _spawn_turn := 0
-var _land_growth := [0.0, 0.0]            # fractional trees owed to each faction's land
+## What cyan last saw on ground it can no longer see (drawn by the Memory layer).
+var mem_trees: Dictionary = {}              # Vector2i -> tree texture
+var mem_logs: Dictionary = {}               # Vector2i -> true
+var mem_buildings: Dictionary = {}          # instance id -> {tiles, origin, tex, built}
 
 @onready var building_layer: Node2D = $Buildings
 @onready var tree_layer: Node2D = $Trees
@@ -79,11 +78,9 @@ func _ready() -> void:
 		f.main_flag.progress = BuildingScript.BUILD_WORK
 		f.main_flag._refresh_look()
 		_recompute_territory(f)
-	for f in factions:
-		for i in TREE_TERRITORY_START:
-			_spawn_tree_in(_free_tree_tiles(f.territory))
-	for i in TREE_WILD_START:
-		_spawn_tree_in(_free_tree_tiles(null))
+	$Memory.material = ColorKey
+	for i in TREE_START:
+		_spawn_tree_in(_free_tree_tiles())
 	for f in factions:
 		for i in START_ORCS:
 			spawn_orc(f)
@@ -205,7 +202,7 @@ func adjacent_building(o: Node, own: bool, sites_only: bool) -> Node:
 	return null
 
 
-## Trees a faction may harvest: inside its territory and on its revealed map.
+## Trees a faction may harvest: inside its territory and in its current sight.
 func harvest_trees(f) -> Array:
 	var out := []
 	for t in trees:
@@ -306,6 +303,7 @@ func _put_log(t: Vector2i) -> void:
 	s.material = ColorKey
 	s.centered = false
 	s.position = Vector2(t * TILE)
+	s.visible = reveal or factions[0].sees(t)
 	log_layer.add_child(s)
 	ground_logs[t] = s
 
@@ -328,32 +326,16 @@ func remove_tree(tree: Node) -> void:
 	tree.queue_free()
 
 
-## Free tiles for a new tree, inside `area` (a territory) or, with null,
-## outside every territory.
-func _free_tree_tiles(area) -> Array:
+## Free tiles for a new tree, anywhere on the map.
+func _free_tree_tiles() -> Array:
 	var out := []
 	for y in MAP_SIZE.y:
 		for x in MAP_SIZE.x:
 			var t := Vector2i(x, y)
-			if area != null and not area.has(t):
-				continue
-			if area == null and (factions[0].territory.has(t) or factions[1].territory.has(t)):
-				continue
 			if is_blocked(t) or occupied.has(t) or ground_logs.has(t) or _is_next_to_any_main(t):
 				continue
 			out.append(t)
 	return out
-
-
-func _count_trees_in(area) -> int:
-	var n := 0
-	for t in trees:
-		if area == null:
-			if not factions[0].territory.has(t) and not factions[1].territory.has(t):
-				n += 1
-		elif area.has(t):
-			n += 1
-	return n
 
 
 func _spawn_tree_in(options: Array) -> void:
@@ -366,24 +348,13 @@ func _spawn_tree_in(options: Array) -> void:
 	tree.set_script(TreeScript)
 	tree_layer.add_child(tree)
 	tree.setup(self, t)
+	tree.visible = reveal or factions[0].sees(t)
 	trees[t] = tree
 
 
-## Trees grow in each faction's land in proportion to its size (so more land
-## means more logs), and slowly in the wild between the factions.
 func _on_spawn_timer() -> void:
-	for f in factions:
-		if not f.alive:
-			continue
-		_land_growth[f.id] += f.territory.size() * LAND_TREES_PER_SECOND * TREE_SPAWN_SECONDS
-		var cap := maxi(TREE_TERRITORY_MIN_MAX, f.territory.size() / LAND_PER_TREE)
-		while _land_growth[f.id] >= 1.0:
-			_land_growth[f.id] -= 1.0
-			if _count_trees_in(f.territory) < cap:
-				_spawn_tree_in(_free_tree_tiles(f.territory))
-	_spawn_turn = (_spawn_turn + 1) % WILD_SPAWN_EVERY
-	if _spawn_turn == 0 and _count_trees_in(null) < TREE_WILD_MAX:
-		_spawn_tree_in(_free_tree_tiles(null))
+	if trees.size() < TREE_MAX:
+		_spawn_tree_in(_free_tree_tiles())
 
 
 # --- Orcs ----------------------------------------------------------------
@@ -560,23 +531,16 @@ func _footprint(origin: Vector2i, size: Vector2i) -> Array:
 	return out
 
 
-## Expansion flags go toward the enemy once one has been seen: straight at
-## its main flag if that is on the revealed map, otherwise on past where the
-## enemy was seen, in that direction from home. Before any enemy is seen they
-## go toward revealed trees outside the territory: the one farthest from the
-## main flag, so the land keeps pushing outward in one direction instead of
-## ringing home. With no such tree, toward the middle of the map.
+## Expansion flags aim only at what is in sight right now: toward an enemy
+## in sight (its main flag, else the nearest enemy building, else the nearest
+## enemy orc); with none, toward trees in sight outside the territory (the one
+## farthest from the main flag, so the land pushes outward in one direction
+## instead of ringing home); with nothing in sight, toward the map's middle.
 func find_expansion_spot(f):
-	var target: Vector2
-	var enemy_main = _revealed_enemy_main(f)
-	if enemy_main != null:
-		target = enemy_main.centre()
-	elif f.enemy_target != null:
-		var home: Vector2 = f.main_flag.centre()
-		target = home + (f.enemy_target - home).normalized() * float(MAP_SIZE.x)
-	else:
+	var home: Vector2 = f.main_flag.centre()
+	var target = _enemy_in_sight(f, home)
+	if target == null:
 		target = Vector2(MAP_SIZE) / 2.0
-		var home: Vector2 = f.main_flag.centre()
 		var best := -1.0
 		for t in trees:
 			if f.sees(t) and not f.territory.has(t):
@@ -596,22 +560,25 @@ func find_expansion_spot(f):
 	return null
 
 
-func _revealed_enemy_main(f):
+## Where to aim at an enemy in f's current sight, or null if none is in sight.
+func _enemy_in_sight(f, home: Vector2):
+	var best_building = null
+	var best_orc = null
 	for e in factions:
-		if e == f or not e.alive or e.main_flag == null or e.main_flag.dead:
+		if e == f or not e.alive:
 			continue
-		for t in e.main_flag.tiles():
-			if f.sees(t):
-				return e.main_flag
-	return null
-
-
-## A site that has had no work for SITE_ABANDON_SECONDS is given up (the logs
-## are lost), so a faction is never frozen by a site it cannot reach or hold.
-func abandon_stalled_sites(f) -> void:
-	for b in f.buildings.duplicate():
-		if not b.built and not b.dead and game_time - b.last_work_time > SITE_ABANDON_SECONDS:
-			destroy_building(b)
+		for b in e.buildings:
+			if b.tiles().any(func(t): return f.sees(t)):
+				if b == e.main_flag:
+					return b.centre()
+				if best_building == null or b.centre().distance_squared_to(home) < best_building.distance_squared_to(home):
+					best_building = b.centre()
+		for o in e.orcs:
+			if f.sees(o.tile):
+				var p := Vector2(o.tile) + Vector2(0.5, 0.5)
+				if best_orc == null or p.distance_squared_to(home) < best_orc.distance_squared_to(home):
+					best_orc = p
+	return best_building if best_building != null else best_orc
 
 
 ## A supply hut goes right next to its expansion flag, on the side nearest home.
@@ -661,6 +628,7 @@ func _update_vision() -> void:
 			for t in b.tiles():
 				f.visible[t] = true
 		f.revealed.merge(f.visible)
+	_update_memory()
 	_apply_fog_to_sprites()
 	queue_redraw()
 	$Fog.queue_redraw()
@@ -675,8 +643,36 @@ func _mark_circle(into: Dictionary, c: Vector2i, r: float) -> void:
 				into[t] = true
 
 
-## The screen shows cyan's revealed map: pink orcs and buildings outside it
-## are hidden.
+## Record what cyan sees now, so ground it later loses sight of keeps showing
+## this last-known state: trees, logs and pink buildings (orcs move, so they
+## are not remembered).
+func _update_memory() -> void:
+	var me = factions[0]
+	for t in me.visible:
+		if trees.has(t):
+			mem_trees[t] = trees[t].texture
+		else:
+			mem_trees.erase(t)
+		if ground_logs.has(t):
+			mem_logs[t] = true
+		else:
+			mem_logs.erase(t)
+	for id in mem_buildings.keys():
+		var m: Dictionary = mem_buildings[id]
+		if m.tiles.any(func(t): return me.sees(t)):
+			var b = instance_from_id(id)
+			if b == null or not is_instance_valid(b) or b.dead:
+				mem_buildings.erase(id)
+	for f in factions:
+		if f == me:
+			continue
+		for b in f.buildings:
+			if b.tiles().any(func(t): return me.sees(t)):
+				mem_buildings[b.get_instance_id()] = {"tiles": b.tiles(), "origin": b.origin, "tex": b.tex_normal, "built": b.built}
+
+
+## Real pink orcs and buildings, trees and logs are drawn only where cyan can
+## see right now; elsewhere the Memory layer draws the last-known state.
 func _apply_fog_to_sprites() -> void:
 	var me = factions[0]
 	for f in factions:
@@ -685,18 +681,32 @@ func _apply_fog_to_sprites() -> void:
 		for o in f.orcs:
 			o.visible = reveal or me.sees(o.tile)
 		for b in f.buildings:
-			var seen := reveal
-			for t in b.tiles():
-				if me.sees(t):
-					seen = true
-					break
-			b.visible = seen
+			b.visible = reveal or b.tiles().any(func(t): return me.sees(t))
+	for t in trees:
+		trees[t].visible = reveal or me.sees(t)
+	for t in ground_logs:
+		ground_logs[t].visible = reveal or me.sees(t)
+	$Memory.queue_redraw()
+
+
+func draw_memory(canvas: CanvasItem) -> void:
+	if reveal:
+		return
+	var me = factions[0]
+	for t in mem_trees:
+		if not me.sees(t):
+			canvas.draw_texture(mem_trees[t], Vector2(t * TILE))
+	for t in mem_logs:
+		if not me.sees(t):
+			canvas.draw_texture(LogTexture, Vector2(t * TILE))
+	for id in mem_buildings:
+		var m: Dictionary = mem_buildings[id]
+		if not m.tiles.any(func(t): return me.sees(t)):
+			canvas.draw_texture(m.tex, Vector2(m.origin * TILE), Color(1, 1, 1, 1.0 if m.built else BuildingScript.SITE_ALPHA))
 
 
 func _on_think() -> void:
 	for f in factions:
-		if f.alive:
-			abandon_stalled_sites(f)
 		f.think()
 	_update_hud()
 
@@ -718,7 +728,7 @@ func _draw() -> void:
 	for y in MAP_SIZE.y:
 		for x in MAP_SIZE.x:
 			var t := Vector2i(x, y)
-			var shown: bool = reveal or me.sees(t)
+			var shown: bool = reveal or me.has_seen(t)
 			var a: bool = factions[0].territory.has(t)
 			var b: bool = factions[1].territory.has(t) and shown
 			if a or b:
@@ -726,7 +736,7 @@ func _draw() -> void:
 				draw_rect(Rect2(Vector2(t * TILE), Vector2(TILE, TILE)), c)
 	for f in factions:
 		for t in f.territory:
-			if f != me and not (reveal or me.sees(t)):
+			if f != me and not (reveal or me.has_seen(t)):
 				continue
 			var p := Vector2(t * TILE)
 			var c: Color = EDGE_COLORS[f.id]
@@ -748,7 +758,7 @@ func draw_fog(canvas: CanvasItem) -> void:
 	for y in MAP_SIZE.y:
 		for x in MAP_SIZE.x:
 			var t := Vector2i(x, y)
-			if not me.sees(t):
+			if not me.has_seen(t):
 				canvas.draw_rect(Rect2(Vector2(t * TILE), Vector2(TILE, TILE)), FOG_COLOR)
 			elif not me.visible.has(t):
 				canvas.draw_rect(Rect2(Vector2(t * TILE), Vector2(TILE, TILE)), OUT_OF_SIGHT_COLOR)

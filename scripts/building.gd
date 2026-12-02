@@ -30,7 +30,6 @@ var progress := 0.0
 var supply: Node = null                     # for an expansion flag: the supply hut placed next to it
 var supply_skipped := false                 # no room for a hut next to this flag
 var dead := false
-var last_work_time := 0.0                   # game time of the last work (or placement), for abandoning stalled sites
 
 var sprite := Sprite2D.new()
 var tex_normal: Texture2D
@@ -55,7 +54,6 @@ func setup(w: Node, f: RefCounted, k: int, o: Vector2i, normal: Texture2D, hit: 
 	sprite.texture = tex_normal
 	sprite.centered = false
 	add_child(sprite)
-	last_work_time = world.game_time
 	_refresh_look()
 
 
@@ -91,7 +89,6 @@ func work(amount: float) -> void:
 	if built or dead:
 		return
 	progress += amount
-	last_work_time = world.game_time
 	if progress >= BUILD_WORK:
 		progress = BUILD_WORK
 		built = true
