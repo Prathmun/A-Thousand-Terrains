@@ -34,6 +34,11 @@ var alive := true
 var carrying := false
 var carried: Sprite2D
 var _moving_to = null
+var health_bar: Node2D
+
+
+func health_fraction() -> float:
+	return float(health) / MAX_HEALTH
 
 
 func setup(w: Node, f: RefCounted, start: Vector2i) -> void:
@@ -55,6 +60,10 @@ func setup(w: Node, f: RefCounted, start: Vector2i) -> void:
 	mark.size = Vector2(2, 2)
 	mark.position = Vector2(6, 0)
 	add_child(mark)
+	health_bar = Node2D.new()
+	health_bar.set_script(preload("res://scripts/health_bar.gd"))
+	health_bar.owner_node = self
+	add_child(health_bar)
 	_think()
 
 
@@ -171,6 +180,7 @@ func take_hit(damage: int) -> void:
 	if not alive:
 		return
 	health -= maxi(0, damage - RESISTANCE)
+	health_bar.queue_redraw()
 	if health <= 0:
 		die()
 

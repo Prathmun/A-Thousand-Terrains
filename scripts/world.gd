@@ -14,6 +14,7 @@ const ORC_SIGHT := 2.0                      # tiles, from the orc's tile centre
 # become a forest. The start count is milestone 2's density scaled to the
 # whole map (there: 4 on 172 tiles).
 const TREE_START := 25                      # 1056 tiles / 43
+const TREE_START_PER_LAND := 5              # extra trees in each faction's starting land
 const TREE_SPAWN_SECONDS := 1.25            # one new tree every 1.25 s
 const VISION_SECONDS := 0.25                # how often sight is recomputed
 const THINK_SECONDS := 0.5                  # how often each faction decides what to buy
@@ -25,6 +26,8 @@ const EDGE_COLORS := [Color("00879a"), Color("9a4078")]   # 1px territory border
 const FOG_COLOR := Color(0, 0, 0, 0.6)          # never revealed
 const OUT_OF_SIGHT_COLOR := Color(0, 0, 0, 0.25)  # revealed, but not in sight right now
 const FACTION_COLORS := [Color("00e5ff"), Color("ff6ec7")]
+const HEALTH_COLOR := Color("d83a3a")               # health bars: current health
+const HEALTH_MISSING_COLOR := Color("3a0d0d")       # health bars: missing health
 const FACTION_NAMES := ["cyan", "pink"]
 const MAIN_ORIGINS := [Vector2i(8, 10), Vector2i(34, 10)]   # 12 tiles of open ground between the starting radii
 
@@ -79,6 +82,9 @@ func _ready() -> void:
 		f.main_flag._refresh_look()
 		_recompute_territory(f)
 	$Memory.material = ColorKey
+	for f in factions:
+		for i in TREE_START_PER_LAND:
+			_spawn_tree_in(_free_tree_tiles(f.territory))
 	for i in TREE_START:
 		_spawn_tree_in(_free_tree_tiles())
 	for f in factions:
@@ -326,12 +332,14 @@ func remove_tree(tree: Node) -> void:
 	tree.queue_free()
 
 
-## Free tiles for a new tree, anywhere on the map.
-func _free_tree_tiles() -> Array:
+## Free tiles for a new tree: anywhere on the map, or only inside `area`.
+func _free_tree_tiles(area = null) -> Array:
 	var out := []
 	for y in MAP_SIZE.y:
 		for x in MAP_SIZE.x:
 			var t := Vector2i(x, y)
+			if area != null and not area.has(t):
+				continue
 			if is_blocked(t) or occupied.has(t) or ground_logs.has(t) or _is_next_to_any_main(t):
 				continue
 			out.append(t)

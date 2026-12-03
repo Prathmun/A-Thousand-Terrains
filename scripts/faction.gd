@@ -4,11 +4,11 @@ extends RefCounted
 
 const Building := preload("res://scripts/building.gd")
 
-const ORC_COST := 10
+const ORC_COST := 5
 const EXPANSION_COST := 50
-const SUPPLY_COST := 30
-const BASE_CAP := 10
-const SUPPLY_CAP := 5
+const SUPPLY_COST := 5
+const BASE_CAP := 5
+const SUPPLY_CAP := 2
 
 var id: int
 var name: String

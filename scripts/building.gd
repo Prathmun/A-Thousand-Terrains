@@ -5,7 +5,7 @@ extends Node2D
 
 enum Kind { MAIN, EXPANSION, SUPPLY }
 
-const BUILD_WORK := 100.0                   # orc-seconds of work to finish a site
+const BUILD_WORK := 50.0                    # orc-seconds of work to finish a site
 const RESISTANCE := 1
 const HIT_SHOW_TIME := 0.6                  # seconds the under-attack sprite stays up after a hit
 const SITE_ALPHA := 0.4                     # how see-through an unfinished site is
@@ -119,13 +119,13 @@ func _refresh_look() -> void:
 	queue_redraw()
 
 
-## Bars sit on the row of pixels just above the footprint: health (red/green)
-## once damaged, and build progress (yellow) while a site is unfinished.
+## Bars sit on the rows of pixels just above the footprint: health, always
+## shown (red, missing health dark red), and build progress (yellow) while a
+## site is unfinished.
 func _draw() -> void:
 	var w := float(size.x * world.TILE)
 	if not built:
 		draw_rect(Rect2(0, -2, w, 1), Color(0, 0, 0, 0.7))
 		draw_rect(Rect2(0, -2, w * progress / BUILD_WORK, 1), Color("ffe03a"))
-	if health < max_health:
-		draw_rect(Rect2(0, -4, w, 1), Color("7a1f1f"))
-		draw_rect(Rect2(0, -4, w * float(health) / max_health, 1), Color("5dde87"))
+	draw_rect(Rect2(0, -4, w, 1), world.HEALTH_MISSING_COLOR)
+	draw_rect(Rect2(0, -4, w * float(health) / max_health, 1), world.HEALTH_COLOR)
