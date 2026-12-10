@@ -20,6 +20,24 @@ Early days: right now this is a bare Godot project with an empty main scene.
 The game renders at 320x180 and scales up by whole numbers, with nearest-neighbor
 filtering, so 8x8 pixel art stays crisp.
 
+## Milestone 4: generated terrain
+
+The main scene (`terrain.tscn`) shows only the generated map. The orc, flag and
+tree code from milestones 1-3 is still in the repo (`main.tscn`), just not loaded.
+
+- Pan: WASD, arrow keys, or drag with the mouse. Zoom: scroll wheel.
+- H cycles the view: tile types, then heat maps of water, roots, smoothness, moisture.
+- Space finishes generation now. R regenerates the same seed. N picks a new seed.
+- The readout shows generation updates per second and how long generation took.
+
+Every terrain number (map size, seed, watch or instant, wedge sizes, noise,
+moisture, roots, smoothness, type thresholds) is in `scripts/terrain_settings.gd`.
+Command-line overrides after `--`: `--seed=N`, `--instant`, `--watch`.
+Headless check that a seed always gives the same map:
+`godot --headless --path . --script res://tools/terrain_check.gd -- --seed=1 --seed=2`
+
+![Milestone 4](docs/screenshots/milestone-4-types.png)
+
 ## Credits
 
 - Art base: [Micro Roguelike](https://kenney.nl/assets/micro-roguelike) by

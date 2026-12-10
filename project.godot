@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="A Thousand Terrains"
-run/main_scene="res://main.tscn"
+run/main_scene="res://terrain.tscn"
 config/features=PackedStringArray("4.3")
 
 [display]
