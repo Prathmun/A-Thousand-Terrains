@@ -27,19 +27,21 @@ const DESERT_WEDGE_DEGREES := 105.0         # one body
 # narrowed to pieces whose edges agree with it. Shapes are in terrain_pieces.gd.
 # A weight is per rotation of the piece (a straight has 2 rotations, a bend 4).
 # Raise a river weight to see more of that piece, lower it to see fewer;
-# 0 means the piece is never placed. Starting guesses, tuned for about a
-# quarter of the map as water.
+# 0 means the piece is never placed. Tuned for about a quarter of the map as
+# water, and for calmer rivers: wide and straight pieces favoured, few forks and
+# ends (fewer ends = longer rivers, but at about 0.1 or below water stops
+# ending and can flood a whole seed). Land balances the total.
 const PIECE_WEIGHTS := {
-	"land": 240.0,
+	"land": 400.0,
 	"open water": 1.0,
 	"river 1 straight": 1.0,                # one tile wide
-	"river 1 bend": 1.0,
-	"river 1 fork": 1.0,
-	"river 1 end": 1.0,
-	"river 2 straight": 1.0,                # two tiles wide
-	"river 2 bend": 1.0,
-	"river 2 fork": 1.0,
-	"river 2 end": 1.0,
+	"river 1 bend": 0.5,
+	"river 1 fork": 0.2,
+	"river 1 end": 0.3,
+	"river 2 straight": 3.0,                # two tiles wide
+	"river 2 bend": 2.0,
+	"river 2 fork": 0.3,
+	"river 2 end": 0.3,
 }
 
 # --- Moisture ----------------------------------------------------------------
