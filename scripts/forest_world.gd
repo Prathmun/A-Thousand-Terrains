@@ -1,7 +1,10 @@
 extends "res://scripts/world.gd"
-## Milestone 6: play on the generated map. Trees grow on forest floor, orc
-## bases spawn out of forests by Prathmun's rules (terrain_settings.gd, Play),
-## and every base is its own faction. None are allied.
+## Milestones 6 and 7: play on the generated map. Trees grow on forest
+## floor, orc bases spawn out of forests by Prathmun's rules
+## (terrain_settings.gd, Play), and every base is its own faction. None are
+## allied. Milestone 7 adds cacti on unsmoothed desert and, at play start, an
+## orb with its orbholders (orb.gd, orbholder.gd), whose smoothing changes
+## the map's smoothness live.
 ##
 ## Milestone 3's world.gd still does all the orc, log, building, territory,
 ## sight and spending work, unchanged. This script swaps in the generated map
@@ -16,6 +19,9 @@ const Forests := preload("res://scripts/forests.gd")
 const Generator := preload("res://scripts/terrain_generator.gd")
 const TerrainMap := preload("res://scripts/terrain_map.gd")
 const ART_CYAN := Color8(0, 229, 255)       # faction-coloured pixels in the cyan art
+const CactusScript := preload("res://scripts/cactus.gd")
+const OrbScript := preload("res://scripts/orb.gd")
+const SPARK := preload("res://art/stock/kenney-micro-roguelike-1.2/Tiles/Colored/tile_0116.png")
 
 var map                                     # the finished TerrainMap
 var map_size: Vector2i
@@ -26,6 +32,20 @@ var floor_tiles: Array[Vector2i] = []       # every forest floor tile
 var base_events: Array = []                 # {time, faction, forest, trees, second}
 var orc_deaths := 0
 var _next_faction := 0
+# Milestone 7.
+var cacti: Dictionary = {}                  # Vector2i -> cactus; a cactus blocks its tile
+var desert_land: Array[Vector2i] = []       # desert tiles that aren't water
+var orb = null                              # the orb, if one spawned
+var orb_patch_tiles := 0                    # size of the biggest empty-sand patch at play start
+var orbholder_layer: Node2D
+var smooth_changed := false                 # smoothness changed since the view last redrew
+var tiles_smoothed := 0                     # smoothing touches, for the report
+var orbholder_deaths := 0
+var momentum_dropped := 0.0
+var drops := 0                              # momentum drops on the ground right now
+var runs_total := 0
+var best_top_speed := 0.0
+var peak_orbholders := 0
 var _tex_cache := {}                        # [key, faction id] -> texture
 
 
@@ -42,11 +62,18 @@ func setup(p_map, p_seed: int) -> void:
 	for f in forests.tiles:
 		for t in f:
 			floor_tiles.append(t)
+	for i in map.count():
+		if map.region[i] == TerrainMap.Region.DESERT:
+			desert_land.append(Vector2i(i % map_size.x, i / map_size.x))
 
 
 func _ready() -> void:
 	reveal = true                           # no player yet: everything is shown, no fog
 	$HUD.visible = false
+	orbholder_layer = Node2D.new()
+	add_child(orbholder_layer)
+	_spawn_orb()                            # orbholders spawn first, before anything grows
+	_add_timer(S.CACTUS_SPAWN_SECONDS, _on_cactus_timer)
 	for i in S.TREE_START:
 		_spawn_tree_in(_free_tree_tiles())
 	_add_timer(S.TREE_SPAWN_SECONDS, _on_spawn_timer)
@@ -79,7 +106,7 @@ func is_water(t: Vector2i) -> bool:
 
 
 func is_blocked(t: Vector2i) -> bool:
-	return trees.has(t) or building_at.has(t) or is_water(t)
+	return trees.has(t) or cacti.has(t) or building_at.has(t) or is_water(t)
 
 
 # --- Trees and forests ---------------------------------------------------
@@ -408,3 +435,269 @@ func _draw() -> void:
 				draw_rect(Rect2(p, Vector2(1, TILE)), f.color)
 			if not f.territory.has(t + Vector2i.RIGHT):
 				draw_rect(Rect2(p + Vector2(TILE - 1, 0), Vector2(1, TILE)), f.color)
+
+
+# --- Cacti (milestone 7) ---------------------------------------------------
+
+## Free unsmoothed desert: desert land still at its starting smoothness, with
+## nothing standing on it, no orc and no log.
+func _free_cactus_tiles() -> Array:
+	var out := []
+	for t in desert_land:
+		if map.smoothness[t.y * map_size.x + t.x] > S.SMOOTHNESS_DESERT + 1e-4:
+			continue
+		if is_blocked(t) or occupied.has(t) or ground_logs.has(t):
+			continue
+		out.append(t)
+	return out
+
+
+func _on_cactus_timer() -> void:
+	var options := _free_cactus_tiles()
+	if options.is_empty():
+		return
+	var t: Vector2i = options.pick_random()
+	var c := Sprite2D.new()
+	c.set_script(CactusScript)
+	tree_layer.add_child(c)
+	c.setup(self, t)
+	cacti[t] = c
+
+
+func remove_cactus(c: Node) -> void:
+	cacti.erase(c.tile)
+	c.queue_free()
+
+
+# --- The orb (milestone 7) -------------------------------------------------
+
+## At play start: the biggest connected patch of empty sand (no roots, no
+## water, nothing standing) that touches the desert gets an orb on its
+## central tile if it has ORB_PATCH_TILES tiles. One desert, so one orb.
+func _spawn_orb() -> void:
+	var n: int = map.count()
+	var seen := PackedByteArray()
+	seen.resize(n)
+	var best: Array = []
+	for start in n:
+		if seen[start] or not _empty_sand(start):
+			continue
+		var patch: Array = []
+		var queue: Array[int] = [start]
+		seen[start] = 1
+		var head := 0
+		var touches_desert := false
+		while head < queue.size():
+			var i: int = queue[head]
+			head += 1
+			var t := Vector2i(i % map_size.x, i / map_size.x)
+			patch.append(t)
+			if map.region[i] == TerrainMap.Region.DESERT:
+				touches_desert = true
+			for d in DIRS:
+				var q: Vector2i = t + d
+				if not in_map(q):
+					continue
+				var j: int = q.y * map_size.x + q.x
+				if not seen[j] and _empty_sand(j):
+					seen[j] = 1
+					queue.append(j)
+		if touches_desert and patch.size() > best.size():
+			best = patch
+	orb_patch_tiles = best.size()
+	if best.size() < S.ORB_PATCH_TILES:
+		print("NO ORB: biggest empty-sand patch is %d tiles (needs %d)" % [best.size(), S.ORB_PATCH_TILES])
+		return
+	var mid := Vector2.ZERO
+	for t in best:
+		mid += Vector2(t)
+	mid /= best.size()
+	var centre: Vector2i = best[0]
+	for t in best:
+		if Vector2(t).distance_squared_to(mid) < Vector2(centre).distance_squared_to(mid):
+			centre = t
+	orb = Node2D.new()
+	orb.set_script(OrbScript)
+	add_child(orb)
+	orb.setup(self, centre)
+	print("ORB at %s on a %d-tile empty-sand patch" % [centre, best.size()])
+
+
+func _empty_sand(i: int) -> bool:
+	var t := Vector2i(i % map_size.x, i / map_size.x)
+	return map.region[i] != TerrainMap.Region.WATER and map.roots[i] == 0.0 and not is_blocked(t)
+
+
+func on_orb_destroyed(o: Node) -> void:
+	print("ORB destroyed at %.1fs" % game_time)
+	o.queue_free()
+	orb = null
+
+
+func orbholder_count() -> int:
+	return orb.orbholders.size() if orb != null else 0
+
+
+# --- What orbholders ask of the world (milestone 7) ------------------------
+
+func smoothness_at(t: Vector2i) -> float:
+	return map.smoothness[t.y * map_size.x + t.x] if in_map(t) else 0.0
+
+
+## The map edge and water stop a running orbholder without a hit.
+func stops_orbholder(t: Vector2i) -> bool:
+	return not in_map(t) or is_water(t)
+
+
+## What a running orbholder would hit on tile t: a tree, cactus, building or
+## orc. Orbholders, the orb and momentum drops are never in the way.
+func thing_at(t: Vector2i):
+	if cacti.has(t):
+		return cacti[t]
+	if trees.has(t):
+		return trees[t]
+	if building_at.has(t):
+		return building_at[t]
+	var o = occupied.get(t)
+	if o != null and o.alive:
+		return o
+	return null
+
+
+func orbholder_hits(o: Node, thing: Object, damage: int) -> void:
+	if not is_instance_valid(thing):
+		return
+	if thing.get_script() == CactusScript:
+		thing.hit(damage, o)                # thorns hurt back
+	elif thing.get_script() == TreeScript:
+		thing.hit(damage)
+	elif thing.has_method("take_hit"):
+		thing.take_hit(damage)
+
+
+## Something to slam on t or the 8 tiles around it: hated things (cacti,
+## orcs, orc buildings) first, then trees.
+func destroyable_near(t: Vector2i):
+	var fallback = null
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var q := t + Vector2i(dx, dy)
+			var thing = thing_at(q)
+			if thing == null:
+				continue
+			if thing.get_script() == TreeScript:
+				if fallback == null:
+					fallback = thing
+				continue
+			return thing
+	return fallback
+
+
+## Where aggro pulls a running orbholder at p: the nearest cactus, orc or orc
+## building within AGGRO_RANGE_HATED, or tree within AGGRO_RANGE_OTHER.
+func aggro_target(p: Vector2):
+	var c := Vector2i(p.floor())
+	var r := int(ceil(S.AGGRO_RANGE_HATED))
+	var hated2: float = S.AGGRO_RANGE_HATED * S.AGGRO_RANGE_HATED
+	var other2: float = S.AGGRO_RANGE_OTHER * S.AGGRO_RANGE_OTHER
+	var best = null
+	var best_d := INF
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var t := c + Vector2i(dx, dy)
+			var centre := Vector2(t) + Vector2(0.5, 0.5)
+			var d2 := centre.distance_squared_to(p)
+			if d2 > hated2 or d2 >= best_d:
+				continue
+			var thing = thing_at(t)
+			if thing == null:
+				continue
+			if thing.get_script() == TreeScript and d2 > other2:
+				continue
+			best = centre
+			best_d = d2
+	return best
+
+
+## Raise the smoothness of every land tile within r of p by step, up to 1.
+func smooth_around(p: Vector2, r: float, step: float) -> void:
+	var c := Vector2i(p.floor())
+	var ri := int(ceil(r))
+	for dy in range(-ri, ri + 1):
+		for dx in range(-ri, ri + 1):
+			var t := c + Vector2i(dx, dy)
+			if not in_map(t) or is_water(t):
+				continue
+			if (Vector2(t) + Vector2(0.5, 0.5)).distance_to(p) > r:
+				continue
+			var i := t.y * map_size.x + t.x
+			if map.smoothness[i] < 1.0:
+				map.smoothness[i] = minf(1.0, map.smoothness[i] + step)
+				tiles_smoothed += 1
+	smooth_changed = true
+
+
+## Tiles from `from` to `goal` (excluding `from`) around water and anything
+## standing; empty if there is no such path (then it walks straight home).
+func path_home(from: Vector2i, goal: Vector2i) -> Array:
+	if from == goal:
+		return []
+	var w := map_size.x
+	var came := PackedInt32Array()
+	came.resize(map.count())
+	came.fill(-1)
+	var start := from.y * w + from.x
+	var target := goal.y * w + goal.x
+	came[start] = start
+	var queue: Array[int] = [start]
+	var head := 0
+	while head < queue.size():
+		var i: int = queue[head]
+		head += 1
+		if i == target:
+			var out: Array = []
+			while i != start:
+				out.push_front(Vector2i(i % w, i / w))
+				i = came[i]
+			return out
+		var t := Vector2i(i % w, i / w)
+		for d in DIRS:
+			var q: Vector2i = t + d
+			if not in_map(q):
+				continue
+			var j := q.y * w + q.x
+			if came[j] >= 0:
+				continue
+			if j != target and is_blocked(q):
+				continue
+			came[j] = i
+			queue.append(j)
+	return []
+
+
+func drop_momentum(p: Vector2, amount: float) -> void:
+	momentum_dropped += amount
+	drops += 1
+	var s := Sprite2D.new()
+	s.texture = SPARK
+	s.material = ColorKey
+	s.position = p * TILE
+	s.modulate = Color(1, 1, 1, 0.8)
+	orbholder_layer.add_child(s)
+	var tw := s.create_tween()
+	tw.tween_interval(S.DROP_SECONDS)
+	tw.tween_callback(func():
+		drops -= 1
+		s.queue_free())
+
+
+func on_orbholder_died(_o: Node) -> void:
+	orbholder_deaths += 1
+
+
+## Every finished run, for the report.
+func note_run(top: float) -> void:
+	runs_total += 1
+	best_top_speed = maxf(best_top_speed, top)
+	if orb != null:
+		peak_orbholders = maxi(peak_orbholders, orb.orbholders.size())

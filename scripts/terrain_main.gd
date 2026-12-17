@@ -5,8 +5,9 @@ extends Node2D
 ## (S.WATCH) or finishes at once; play starts as soon as it is done.
 ##
 ## Keys: H cycles the view (types, water, roots, smoothness, moisture, and
-## forests with their tree counts once play starts); Space finishes generation
-## now; R regenerates the same seed; N picks a new seed.
+## forests with their tree counts once play starts); + and - step the speed
+## through 1x, 2x and 4x; Space finishes generation now; R regenerates the
+## same seed; N picks a new seed.
 ## Command line (after --): --seed=N, --instant, --watch, --time-scale=N,
 ## --play-seconds=N (print a summary and quit after N seconds of play),
 ## --screenshot=res://path.png [--screenshot-delay=S] [--view=forests].
@@ -30,6 +31,8 @@ var _dirty := true
 var world = null                    # the forest world, once play has started
 var _labels: Node2D
 var _play_seconds := -1.0           # --play-seconds: quit after this much play
+var _speed_index := 0               # into S.SPEEDS
+var _smooth_clock := 0.0
 
 @onready var view = $Terrain
 @onready var readout: Label = $HUD/Readout
@@ -113,6 +116,13 @@ func _process(delta: float) -> void:
 		_updates_per_second = _updates_in_second
 		_updates_in_second = 0
 		_second_clock -= 1.0
+	# Smoothness is live once orbholders smooth the ground: redraw its heat map
+	# a few times a second while it changes.
+	_smooth_clock += delta
+	if world != null and world.smooth_changed and view.mode_name() == "smoothness" and _smooth_clock >= 0.25:
+		world.smooth_changed = false
+		_smooth_clock = 0.0
+		_dirty = true
 	if _dirty:
 		view.redraw(gen.map, gen.stall_tile)
 		_dirty = false
@@ -130,6 +140,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_H:
 			view.cycle_mode()
 			_dirty = true
+		KEY_EQUAL, KEY_PLUS, KEY_KP_ADD:
+			_set_speed(_speed_index + 1)
+		KEY_MINUS, KEY_KP_SUBTRACT:
+			_set_speed(_speed_index - 1)
 		KEY_SPACE:
 			if not gen.is_done():
 				_finish_now()
@@ -139,12 +153,21 @@ func _unhandled_input(event: InputEvent) -> void:
 			start(randi())
 
 
+func _set_speed(k: int) -> void:
+	_speed_index = clampi(k, 0, S.SPEEDS.size() - 1)
+	Engine.time_scale = S.SPEEDS[_speed_index]
+
+
 func _update_readout() -> void:
 	if world != null:
 		var t: float = world.game_time
-		readout.text = "seed %d  play %d:%02d  bases %d  orcs %d  trees %d  view: %s [H]\n%d updates/s" % [
-			seed_value, int(t) / 60, int(t) % 60, world.alive_factions().size(), world.orc_count(),
-			world.trees.size(), view.mode_name(), Engine.get_frames_per_second()]
+		var orb_text := "no orb"
+		if world.orb != null:
+			orb_text = "orbholders %d  orb %d/%d" % [world.orbholder_count(), int(world.orb.store), int(S.ORB_CAPACITY)]
+		readout.text = "seed %d  play %d:%02d  speed %dx [+/-]  view: %s [H]\nbases %d  orcs %d  trees %d  cacti %d  %s\n%d updates/s" % [
+			seed_value, int(t) / 60, int(t) % 60, int(Engine.time_scale), view.mode_name(),
+			world.alive_factions().size(), world.orc_count(), world.trees.size(), world.cacti.size(),
+			orb_text, Engine.get_frames_per_second()]
 		return
 	var took := _wall_seconds if gen.is_done() else (Time.get_ticks_msec() - _started_msec) / 1000.0
 	var state: String = gen.phase_name()
@@ -167,6 +190,22 @@ func _print_summary() -> void:
 				huts += 1
 	print("  expansion flags built %d, supply huts built %d, orc deaths %d, logs held %d" % [
 		flags, huts, world.orc_deaths, world.factions.reduce(func(acc, f): return acc + f.logs, 0)])
+	if world.orb != null:
+		var o = world.orb
+		var states := {}
+		for h in o.orbholders:
+			states[h.STATE_NAMES[h.state]] = states.get(h.STATE_NAMES[h.state], 0) + 1
+		var top := 0.0
+		for h in o.orbholders:
+			top = maxf(top, h.top_speed)
+		print("  orb: patch %d tiles, store %.1f, orbholders %d (spawned %d, died %d) %s, delivered %.1f, overflow %.1f, upkeep paid %.1f unpaid %.1f" % [
+			world.orb_patch_tiles, o.store, o.orbholders.size(), o.spawned, world.orbholder_deaths, str(states),
+			o.delivered, o.overflow, o.upkeep_paid, o.upkeep_unpaid])
+		print("  runs %d, best top speed %.2f, peak orbholders %d, smoothing touches %d, momentum dropped %.1f, cacti %d" % [
+			world.runs_total, world.best_top_speed, world.peak_orbholders, world.tiles_smoothed,
+			world.momentum_dropped, world.cacti.size()])
+	else:
+		print("  no orb (biggest empty-sand patch %d tiles), cacti %d" % [world.orb_patch_tiles, world.cacti.size()])
 	print("SUMMARY seed %d after %.0fs: bases alive %d of %d spawned, orcs %d, trees %d, forests with >=%d tiles %d" % [
 		seed_value, world.game_time, world.alive_factions().size(), world.factions.size(),
 		world.orc_count(), world.trees.size(), S.BASE_FIRST_TREES,

@@ -98,6 +98,55 @@ const BASE_TREES_IN_RADIUS := 5             # trees within the new base's radius
 const BASE_MORE_TREES := 50                 # trees a forest needs for each further base
 const BASE_GAP_TILES := 10.0                # further bases: this far or more from any orc territory
 
+# --- Speed (milestone 7) ---------------------------------------------------------
+const SPEEDS := [1.0, 2.0, 4.0]             # + and - step through these
+
+# --- Cacti (milestone 7) ---------------------------------------------------------
+# Grow on unsmoothed desert: free desert land whose smoothness is still at
+# SMOOTHNESS_DESERT or below. Every number below is a starting guess.
+const CACTUS_SPAWN_SECONDS := 1.5           # one new cactus this often ("a little slower than trees")
+const CACTUS_BARS := 2
+const CACTUS_HEALTH_PER_BAR := 2            # guess (trees have 3)
+const CACTUS_RESISTANCE := 0                # guess (trees have 1)
+const CACTUS_THORNS := 1                    # damage back to whatever hits it
+
+# --- Orbholders (milestone 7) ----------------------------------------------------
+# All starting guesses, to tune by feel. Distances in tiles, times in seconds.
+# The orb: at play start, before anything grows, a connected patch of at least
+# ORB_PATCH_TILES empty sand tiles (no roots, no water, nothing standing) that
+# touches the desert gets an orb on its central tile. One orb per desert.
+const ORB_PATCH_TILES := 1000               # "about 1,000"
+const ORB_HEALTH := 20
+const ORB_CAPACITY := 100.0                 # momentum the orb can hold; deliveries beyond this are lost
+const ORB_START_MOMENTUM := 0.0
+const ORB_START_ORBHOLDERS := 3
+const ORBHOLDER_COST := 10.0                # momentum for each new orbholder
+const ORBHOLDER_UPKEEP := 0.15              # momentum per orbholder per second, taken from the orb
+const ORBHOLDER_HEALTH := 6
+# Running: launched from the orb along an outward spiral.
+const SPIRAL_GAP := 3.0                     # tiles between turns of the spiral
+const LAUNCH_SPEED := 3.0                   # tiles per second when leaving the orb
+const SMOOTH_ACCEL := 0.5                   # tiles/s^2 gained on perfectly smooth ground (no top speed)
+const ROUGH_DRAG := 3.0                     # tiles/s^2 lost at smoothness 0; scales with (1 - smoothness)
+const HIT_DAMAGE := 1                       # dealt to whatever a running orbholder runs into
+# Aggro bends the spiral toward things to destroy in range: cacti, orcs and
+# orc buildings ("hated") from further away than anything else (trees).
+const AGGRO_RANGE_HATED := 6.0
+const AGGRO_RANGE_OTHER := 2.0
+const AGGRO_PULL := 1.5                     # how hard the target bends the path (1 = as much as the spiral)
+# After stopping: 1 to 3 tasks, then home.
+const TASKS_MIN := 1
+const TASKS_MAX := 3
+const TASK_SECONDS := 0.6
+const SLAM_DAMAGE := 2                      # a task slam (orcs also hit for 2)
+const SMOOTH_COST := 1.0                    # momentum spent per smoothing task
+const SMOOTH_STEP := 0.2                    # smoothness added per task to each tile in reach
+const SMOOTH_RADIUS := 1.5
+const MOMENTUM_PER_SPEED := 1.0             # momentum earned per tile/s of the run's top speed
+const WALK_SPEED := 2.0                     # tiles per second walking home
+const REST_SECONDS := 1.0                   # at the orb before the next run
+const DROP_SECONDS := 60.0                  # dropped momentum vanishes after this
+
 # --- Drawing -----------------------------------------------------------------
 const TYPE_COLORS := [Color("2b5d8c"), Color("d8c08a"), Color("5f9a3c"), Color("2e5a2a")]
 const HEAT_COLORS := [Color("0b0d1a"), Color("8a2a4a"), Color("f0a030"), Color("fff6b0")]  # 0 -> 1

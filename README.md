@@ -20,6 +20,32 @@ Early days: right now this is a bare Godot project with an empty main scene.
 The game renders at 320x180 and scales up by whole numbers, with nearest-neighbor
 filtering, so 8x8 pixel art stays crisp.
 
+## Milestone 7: speed controls and the first orbholders
+
+- **+ / -** step the speed through 1x, 2x and 4x; the readout shows it.
+- Orcs now have a clear background.
+- Cacti grow on unsmoothed desert, one every 1.5 s, with 2 health bars and
+  thorns that deal 1 damage back to whatever hits them.
+- At play start, before anything grows, the biggest connected patch of empty
+  sand (no roots, water or anything standing) gets an orb on its central tile
+  if it has at least 1,000 tiles. One orb per desert. The orb floats, stores
+  momentum up to a limit, pays each orbholder's upkeep, and turns stored
+  momentum into new orbholders.
+- Orbholders spiral out from the orb. Perfectly smooth ground speeds them up
+  without limit; rougher ground slows them to a stop. Running into something
+  stops them and deals 1 damage (they pass through each other and their own
+  things). Aggro bends the spiral toward cacti, orcs and orc buildings from
+  further away than toward trees.
+- On stopping they earn momentum from the run's top speed, do 1 to 3 tasks
+  (slam something next to them, or spend momentum smoothing the ground), then
+  carry the rest home. If one dies, its momentum drops; drops vanish after a minute.
+- Smoothness changes live; the smoothness view (H) shows it.
+
+Every number is a starting guess in the Cacti and Orbholders sections of
+`scripts/terrain_settings.gd`.
+
+![Milestone 7](docs/screenshots/milestone-7-smoothness.png)
+
 ## Milestone 6: orcs emerge from the forest
 
 Generation runs as before; when it finishes, play starts on the finished map.
