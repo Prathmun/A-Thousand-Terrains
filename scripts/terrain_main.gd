@@ -1,5 +1,6 @@
 extends Node2D
-## Milestone 4: the generated terrain on its own. Generation either plays out
+## Milestone 5: the generated terrain on its own, water laid by wave function
+## collapse. Generation either plays out
 ## on screen (S.WATCH) or finishes at once; afterwards nothing changes unless a
 ## key asks for it.
 ##
@@ -78,7 +79,7 @@ func _process(delta: float) -> void:
 		_updates_in_second = 0
 		_second_clock -= 1.0
 	if _dirty:
-		view.redraw(gen.map)
+		view.redraw(gen.map, gen.stall_tile)
 		_dirty = false
 	_update_readout()
 
@@ -101,10 +102,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _update_readout() -> void:
 	var took := _wall_seconds if gen.is_done() else (Time.get_ticks_msec() - _started_msec) / 1000.0
-	var state: String = "done" if gen.is_done() else gen.phase_name()
-	readout.text = "seed %d  %s  view: %s [H]\n%d updates/s  gen %.2f s, %d updates, %d ms compute" % [
-		seed_value, state, view.mode_name(), _updates_per_second,
+	var state: String = gen.phase_name()
+	readout.text = "seed %d  %s  water %.1f%%  view: %s [H]\n%d updates/s  gen %.2f s, %d updates, %d ms compute" % [
+		seed_value, state, gen.water_fraction() * 100.0, view.mode_name(), _updates_per_second,
 		took, gen.updates, gen.compute_usec / 1000]
+	if gen.is_stalled():
+		readout.text += "\nSTALLED: collapse dead end at (%d, %d): %s" % [
+			gen.stall_tile.x, gen.stall_tile.y, gen.stall_reason]
 
 
 ## Dev helper: saves the viewport at 4x after a delay, then quits.

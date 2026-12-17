@@ -20,6 +20,24 @@ Early days: right now this is a bare Godot project with an empty main scene.
 The game renders at 320x180 and scales up by whole numbers, with nearest-neighbor
 filtering, so 8x8 pixel art stays crisp.
 
+## Milestone 5: wave function collapse water
+
+Water is no longer a wedge. Every tile starts undecided; the most constrained
+tile (fewest pieces left) gets a piece, and its neighbours are narrowed to pieces
+whose edges agree, until every tile is decided. Pieces are land, open water, and
+rivers one or two tiles wide (straight, bend, fork, end); each declares which
+edges are water, so rivers connect up and run into larger water
+(`scripts/terrain_pieces.gd`). Piece weights sit with the other numbers in
+`scripts/terrain_settings.gd` (`PIECE_WEIGHTS`). The desert wedge is placed first
+and the collapse runs over it, so rivers cross the desert. Small water patches are
+kept. Undecided tiles show grey (dusty grey inside the desert) while you watch.
+
+The readout shows the water share. If the collapse reaches a dead end (a tile
+where no piece fits), generation stops, the readout says STALLED with the tile,
+and that tile is marked red; nothing retries.
+
+![Milestone 5](docs/screenshots/milestone-5-types.png)
+
 ## Milestone 4: generated terrain
 
 The main scene (`terrain.tscn`) shows only the generated map. The orc, flag and
@@ -30,8 +48,8 @@ tree code from milestones 1-3 is still in the repo (`main.tscn`), just not loade
 - Space finishes generation now. R regenerates the same seed. N picks a new seed.
 - The readout shows generation updates per second and how long generation took.
 
-Every terrain number (map size, seed, watch or instant, wedge sizes, noise,
-moisture, roots, smoothness, type thresholds) is in `scripts/terrain_settings.gd`.
+Every terrain number (map size, seed, watch or instant, desert wedge, noise, piece
+weights, moisture, roots, smoothness, type thresholds) is in `scripts/terrain_settings.gd`.
 Command-line overrides after `--`: `--seed=N`, `--instant`, `--watch`.
 Headless check that a seed always gives the same map:
 `godot --headless --path . --script res://tools/terrain_check.gd -- --seed=1 --seed=2`

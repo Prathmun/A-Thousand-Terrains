@@ -11,16 +11,36 @@ const SEED := 1                             # same seed, same map
 const WATCH := true                         # true: play generation out on screen; false: finish instantly
 const WATCH_UPDATES_PER_SECOND := 60.0      # generation updates per second while watching
 const PLACEMENT_ROWS_PER_UPDATE := 4        # map rows placed per update during placement
+const COLLAPSE_STEPS_PER_UPDATE := 32       # tiles chosen per update while the water collapses
 
-# --- Placement: wedges around the map centre ---------------------------------
+# --- Desert placement: a wedge around the map centre -------------------------
 # Each tile's angle around the centre is shifted by smooth noise (three layers,
 # large to small), which bends the wedge borders.
 const NOISE_SCALES := [48.0, 20.0, 8.0]     # tiles per noise feature, per layer
 const NOISE_WEIGHTS := [0.6, 0.3, 0.1]      # weight of each layer (they sum to 1)
 const ANGLE_WOBBLE_DEGREES := 35.0          # largest shift either way
-const WATER_WEDGE_DEGREES := 90.0           # about a quarter of the map
 const DESERT_WEDGE_DEGREES := 105.0         # one body
-const MIN_WATER_PATCH := 12                 # water patches smaller than this become open land
+
+# --- Water: wave function collapse -------------------------------------------
+# Every tile starts undecided. Repeatedly the most constrained tile (fewest
+# pieces left) gets a piece, chosen by these weights, and its neighbours are
+# narrowed to pieces whose edges agree with it. Shapes are in terrain_pieces.gd.
+# A weight is per rotation of the piece (a straight has 2 rotations, a bend 4).
+# Raise a river weight to see more of that piece, lower it to see fewer;
+# 0 means the piece is never placed. Starting guesses, tuned for about a
+# quarter of the map as water.
+const PIECE_WEIGHTS := {
+	"land": 240.0,
+	"open water": 1.0,
+	"river 1 straight": 1.0,                # one tile wide
+	"river 1 bend": 1.0,
+	"river 1 fork": 1.0,
+	"river 1 end": 1.0,
+	"river 2 straight": 1.0,                # two tiles wide
+	"river 2 bend": 1.0,
+	"river 2 fork": 1.0,
+	"river 2 end": 1.0,
+}
 
 # --- Moisture ----------------------------------------------------------------
 # moisture = 1 / (1 + (d / MOISTURE_FALLOFF)^2), d = distance to nearest water tile
@@ -62,6 +82,8 @@ static func type_of(water: float, roots: float) -> int:
 # --- Drawing -----------------------------------------------------------------
 const TYPE_COLORS := [Color("2b5d8c"), Color("d8c08a"), Color("5f9a3c"), Color("2e5a2a")]
 const HEAT_COLORS := [Color("0b0d1a"), Color("8a2a4a"), Color("f0a030"), Color("fff6b0")]  # 0 -> 1
+const UNDECIDED_COLORS := [Color("55565c"), Color("8a7c62")]  # not yet collapsed: open, desert
+const STALL_COLOR := Color("ff2020")        # the tile where a collapse dead end happened
 
 # --- Camera ------------------------------------------------------------------
 const PAN_SPEED := 240.0                    # screen pixels per second at zoom 1
