@@ -1,13 +1,15 @@
 extends Sprite2D
 ## Draws a terrain map, one pixel per tile scaled up to TILE pixels. Shows
-## tile types, or a heat map of one value. Redraws only when asked.
+## tile types, a heat map of one value, or (once play starts) the forests.
+## Redraws only when asked.
 
 const S := preload("res://scripts/terrain_settings.gd")
 
-enum Mode { TYPES, WATER, ROOTS, SMOOTHNESS, MOISTURE }
-const MODE_NAMES := ["types", "water", "roots", "smoothness", "moisture"]
+enum Mode { TYPES, WATER, ROOTS, SMOOTHNESS, MOISTURE, FORESTS }
+const MODE_NAMES := ["types", "water", "roots", "smoothness", "moisture", "forests"]
 
 var mode := Mode.TYPES
+var forests = null                    # Forests, once play starts; needed by the forests view
 var _image: Image
 
 
@@ -19,6 +21,8 @@ func _ready() -> void:
 
 func cycle_mode() -> void:
 	mode = (mode + 1) % MODE_NAMES.size()
+	if mode == Mode.FORESTS and forests == null:
+		mode = Mode.TYPES                   # no forests until play starts
 
 
 func mode_name() -> String:
@@ -50,6 +54,12 @@ func redraw(map, stall_tile := Vector2i(-1, -1)) -> void:
 			c = S.UNDECIDED_COLORS[map.desert[i]]
 		elif mode == Mode.TYPES:
 			c = S.TYPE_COLORS[S.type_of(map.water[i], map.roots[i])]
+		elif mode == Mode.FORESTS:
+			var fk: int = forests.forest_of[i]
+			if fk >= 0:
+				c = Color.from_hsv(fposmod(fk * 0.618034, 1.0), 0.45, 0.55)
+			else:
+				c = S.TYPE_COLORS[S.type_of(map.water[i], map.roots[i])].darkened(0.6)
 		else:
 			c = _heat(values[i])
 		bytes[i * 3] = c.r8

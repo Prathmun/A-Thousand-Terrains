@@ -1,16 +1,20 @@
 extends Node2D
-## Milestone 5: the generated terrain on its own, water laid by wave function
-## collapse. Generation either plays out
-## on screen (S.WATCH) or finishes at once; afterwards nothing changes unless a
-## key asks for it.
+## Milestone 6: the generated terrain (water by wave function collapse), then
+## play on the finished map: trees grow on forest floor and orc bases spawn out
+## of the forests (forest_world.gd). Generation either plays out on screen
+## (S.WATCH) or finishes at once; play starts as soon as it is done.
 ##
-## Keys: H cycles the view (types, water, roots, smoothness, moisture);
-## Space finishes generation now; R regenerates the same seed; N picks a new seed.
-## Command line (after --): --seed=N, --instant, --watch,
-## --screenshot=res://path.png [--screenshot-delay=S] [--view=moisture].
+## Keys: H cycles the view (types, water, roots, smoothness, moisture, and
+## forests with their tree counts once play starts); Space finishes generation
+## now; R regenerates the same seed; N picks a new seed.
+## Command line (after --): --seed=N, --instant, --watch, --time-scale=N,
+## --play-seconds=N (print a summary and quit after N seconds of play),
+## --screenshot=res://path.png [--screenshot-delay=S] [--view=forests].
 
 const S := preload("res://scripts/terrain_settings.gd")
 const Generator := preload("res://scripts/terrain_generator.gd")
+const ForestWorldScene := preload("res://scenes/forest_world.tscn")
+const ForestLabels := preload("res://scripts/forest_labels.gd")
 
 var gen
 var watch: bool = S.WATCH
@@ -23,6 +27,9 @@ var _updates_per_second := 0
 var _started_msec := 0
 var _wall_seconds := 0.0
 var _dirty := true
+var world = null                    # the forest world, once play has started
+var _labels: Node2D
+var _play_seconds := -1.0           # --play-seconds: quit after this much play
 
 @onready var view = $Terrain
 @onready var readout: Label = $HUD/Readout
@@ -36,12 +43,28 @@ func _ready() -> void:
 			watch = false
 		elif arg == "--watch":
 			watch = true
+		elif arg.begins_with("--time-scale="):
+			Engine.time_scale = arg.trim_prefix("--time-scale=").to_float()
+		elif arg.begins_with("--play-seconds="):
+			_play_seconds = arg.trim_prefix("--play-seconds=").to_float()
+	_labels = Node2D.new()
+	_labels.set_script(ForestLabels)
+	_labels.visible = false
+	$HUD.add_child(_labels)
+	$HUD.move_child(_labels, 0)
 	start(seed_value)
 	_maybe_take_screenshot()
 
 
 func start(p_seed: int) -> void:
 	seed_value = p_seed
+	if world != null:
+		world.queue_free()
+		world = null
+		_labels.world = null
+		view.forests = null
+		if view.mode_name() == "forests":
+			view.cycle_mode()
 	gen = Generator.new(p_seed, S.MAP_SIZE)
 	_budget = 0.0
 	_started_msec = Time.get_ticks_msec()
@@ -61,6 +84,18 @@ func _finish_now() -> void:
 
 func _mark_done() -> void:
 	_wall_seconds = (Time.get_ticks_msec() - _started_msec) / 1000.0
+	if not gen.is_stalled():
+		_start_play()
+
+
+## Play starts on the finished map.
+func _start_play() -> void:
+	world = ForestWorldScene.instantiate()
+	world.setup(gen.map, seed_value)
+	add_child(world)
+	move_child(world, view.get_index() + 1)     # above the ground, under the camera and HUD
+	view.forests = world.forests
+	_labels.world = world
 
 
 func _process(delta: float) -> void:
@@ -81,7 +116,11 @@ func _process(delta: float) -> void:
 	if _dirty:
 		view.redraw(gen.map, gen.stall_tile)
 		_dirty = false
+	_labels.visible = world != null and view.mode_name() == "forests"
 	_update_readout()
+	if world != null and _play_seconds >= 0.0 and world.game_time >= _play_seconds:
+		_print_summary()
+		get_tree().quit()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -101,6 +140,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _update_readout() -> void:
+	if world != null:
+		var t: float = world.game_time
+		readout.text = "seed %d  play %d:%02d  bases %d  orcs %d  trees %d  view: %s [H]\n%d updates/s" % [
+			seed_value, int(t) / 60, int(t) % 60, world.alive_factions().size(), world.orc_count(),
+			world.trees.size(), view.mode_name(), Engine.get_frames_per_second()]
+		return
 	var took := _wall_seconds if gen.is_done() else (Time.get_ticks_msec() - _started_msec) / 1000.0
 	var state: String = gen.phase_name()
 	readout.text = "seed %d  %s  water %.1f%%  view: %s [H]\n%d updates/s  gen %.2f s, %d updates, %d ms compute" % [
@@ -109,6 +154,23 @@ func _update_readout() -> void:
 	if gen.is_stalled():
 		readout.text += "\nSTALLED: collapse dead end at (%d, %d): %s" % [
 			gen.stall_tile.x, gen.stall_tile.y, gen.stall_reason]
+
+
+func _print_summary() -> void:
+	var flags := 0
+	var huts := 0
+	for f in world.factions:
+		for b in f.buildings:
+			if b.kind == 1 and b.built:
+				flags += 1
+			elif b.kind == 2 and b.built:
+				huts += 1
+	print("  expansion flags built %d, supply huts built %d, orc deaths %d, logs held %d" % [
+		flags, huts, world.orc_deaths, world.factions.reduce(func(acc, f): return acc + f.logs, 0)])
+	print("SUMMARY seed %d after %.0fs: bases alive %d of %d spawned, orcs %d, trees %d, forests with >=%d tiles %d" % [
+		seed_value, world.game_time, world.alive_factions().size(), world.factions.size(),
+		world.orc_count(), world.trees.size(), S.BASE_FIRST_TREES,
+		world.forests.tiles.filter(func(f): return f.size() >= S.BASE_FIRST_TREES).size()])
 
 
 ## Dev helper: saves the viewport at 4x after a delay, then quits.

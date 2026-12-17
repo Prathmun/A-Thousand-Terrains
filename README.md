@@ -20,6 +20,28 @@ Early days: right now this is a bare Godot project with an empty main scene.
 The game renders at 320x180 and scales up by whole numbers, with nearest-neighbor
 filtering, so 8x8 pixel art stays crisp.
 
+## Milestone 6: orcs emerge from the forest
+
+Generation runs as before; when it finishes, play starts on the finished map.
+There is no player flag yet, so every faction is shown and there is no fog.
+
+- Trees grow only on forest floor, one every 1.25 s on a free tile (cut tiles
+  free up and can grow again). A forest is a connected patch of forest floor.
+- A forest with 25 trees and no base of its own gets one, on a random free spot
+  in that forest with at least 5 trees within the base's radius.
+- A forest with 50 trees gets another base wherever there is such a spot 10 or
+  more tiles from any orc territory, and so on. Every base is its own faction,
+  in its own colour; none are allied.
+- Orcs harvest, build, expand and fight exactly as in milestone 3. Water blocks
+  orcs, logs, trees and buildings.
+- H now also reaches a forests view: each forest tinted, with its tree count.
+- The readout shows bases, orcs, trees and updates per second.
+
+All the new numbers are in the Play section of `scripts/terrain_settings.gd`.
+`--time-scale=N` speeds play up; `--play-seconds=N` prints a summary and quits.
+
+![Milestone 6](docs/screenshots/milestone-6-bases.png)
+
 ## Milestone 5: wave function collapse water
 
 Water is no longer a wedge. Every tile starts undecided; the most constrained

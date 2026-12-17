@@ -81,6 +81,23 @@ static func type_of(water: float, roots: float) -> int:
 	return Type.FOREST_FLOOR
 
 
+# --- Play (milestone 6): trees and orc bases ------------------------------------
+# Once generation is done, play starts on the finished map. Orc behaviour
+# (harvest, build, fight, spending) is milestone 3's, in world.gd, faction.gd,
+# orc.gd and building.gd; these are only the milestone 6 numbers.
+const TREE_SPAWN_SECONDS := 1.25            # one new tree on a free forest floor tile this often (milestone 3's rate)
+const TREE_START := 0                       # trees already standing when play starts
+# Prathmun: "In a region with at least 25 trees, an orc base will spawn
+# somewhere where it has at least five trees within its radius. It's random
+# within the space as long as it selects that."
+const BASE_FIRST_TREES := 25                # trees a forest needs before its first base
+const BASE_TREES_IN_RADIUS := 5             # trees within the new base's radius
+# Prathmun: "If a forest has 50 trees and there's room to spawn a second orc
+# base 10 or more tiles away from any other orc control. Another orc base gets
+# spawned and so on. They are not allied."
+const BASE_MORE_TREES := 50                 # trees a forest needs for each further base
+const BASE_GAP_TILES := 10.0                # further bases: this far or more from any orc territory
+
 # --- Drawing -----------------------------------------------------------------
 const TYPE_COLORS := [Color("2b5d8c"), Color("d8c08a"), Color("5f9a3c"), Color("2e5a2a")]
 const HEAT_COLORS := [Color("0b0d1a"), Color("8a2a4a"), Color("f0a030"), Color("fff6b0")]  # 0 -> 1
