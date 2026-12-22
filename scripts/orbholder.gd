@@ -4,13 +4,13 @@ extends Node2D
 ## Perfectly smooth ground speeds it up without limit; rougher ground slows
 ## it to a stop. Running into something (anything but orbholders and their
 ## things) stops it and deals HIT_DAMAGE. On stopping it earns momentum from
-## the run's top speed, does 1 to 3 tasks (slam something destroyable next to
+## the speed it gained since launch (launching earns nothing), does 1 to 3 tasks (slam something destroyable next to
 ## it, else spend momentum smoothing the ground around it), then walks home
 ## and delivers the rest to the orb. If it dies, what it carries is dropped.
 ## Positions are in tiles (continuous). Numbers in terrain_settings.gd.
 
 const S := preload("res://scripts/terrain_settings.gd")
-const TEX := preload("res://art/stock/kenney-micro-roguelike-1.2/Tiles/Colored/tile_0023.png")
+const TEX := preload("res://art/stock/kenney-micro-roguelike-1.2/Tiles/Colored/tile_0013.png")
 const SPARK := preload("res://art/stock/kenney-micro-roguelike-1.2/Tiles/Colored/tile_0116.png")
 const ColorKey := preload("res://shaders/color_key.tres")
 
@@ -20,6 +20,9 @@ const STATE_NAMES := ["rest", "run", "task", "home"]
 var world: Node
 var orb: Node
 var pos := Vector2.ZERO                     # tile units
+var tile: Vector2i:                         # the tile it is over, for orcs that attack it
+	get:
+		return Vector2i(pos.floor())
 var state := State.REST
 var alive := true
 var health: int = S.ORBHOLDER_HEALTH
@@ -134,7 +137,7 @@ func _run(delta: float) -> void:
 func _stop() -> void:
 	if not alive:
 		return
-	carried += top_speed * S.MOMENTUM_PER_SPEED
+	carried += (top_speed - S.LAUNCH_SPEED) * S.MOMENTUM_PER_SPEED
 	world.note_run(top_speed)
 	speed = 0.0
 	state = State.TASK

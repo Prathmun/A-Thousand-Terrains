@@ -116,10 +116,10 @@ func _process(delta: float) -> void:
 		_updates_per_second = _updates_in_second
 		_updates_in_second = 0
 		_second_clock -= 1.0
-	# Smoothness is live once orbholders smooth the ground: redraw its heat map
-	# a few times a second while it changes.
+	# Smoothing changes smoothness, moisture and roots live, and grays the ground:
+	# redraw the views that show it a few times a second while it changes.
 	_smooth_clock += delta
-	if world != null and world.smooth_changed and view.mode_name() == "smoothness" and _smooth_clock >= 0.25:
+	if world != null and world.smooth_changed and view.mode_name() in ["types", "smoothness", "moisture", "roots"] and _smooth_clock >= 0.25:
 		world.smooth_changed = false
 		_smooth_clock = 0.0
 		_dirty = true
@@ -198,9 +198,9 @@ func _print_summary() -> void:
 		var top := 0.0
 		for h in o.orbholders:
 			top = maxf(top, h.top_speed)
-		print("  orb: patch %d tiles, store %.1f, orbholders %d (spawned %d, died %d) %s, delivered %.1f, overflow %.1f, upkeep paid %.1f unpaid %.1f" % [
+		print("  orb: patch %d tiles, store %.1f, orbholders %d (spawned %d, died %d) %s, delivered %.1f, overflow %.1f, upkeep paid %.1f unpaid %.1f, debt %.1f, starved %d" % [
 			world.orb_patch_tiles, o.store, o.orbholders.size(), o.spawned, world.orbholder_deaths, str(states),
-			o.delivered, o.overflow, o.upkeep_paid, o.upkeep_unpaid])
+			o.delivered, o.overflow, o.upkeep_paid, o.upkeep_unpaid, o.debt, o.starved])
 		print("  runs %d, best top speed %.2f, peak orbholders %d, smoothing touches %d, momentum dropped %.1f, cacti %d" % [
 			world.runs_total, world.best_top_speed, world.peak_orbholders, world.tiles_smoothed,
 			world.momentum_dropped, world.cacti.size()])

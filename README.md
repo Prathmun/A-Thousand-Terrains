@@ -20,6 +20,23 @@ Early days: right now this is a bare Godot project with an empty main scene.
 The game renders at 320x180 and scales up by whole numbers, with nearest-neighbor
 filtering, so 8x8 pixel art stays crisp.
 
+## Milestone 7b: orbholders earn their speed
+
+- The orb is 4x4 tiles: a core with two crossed rings and a particle circling
+  each, hovering and bobbing. Parts are separate images (`tools/make_orb_art.py`)
+  so they can become visuals for upgrades.
+- It spawns at the deepest point of its sand patch. Tiles touching water no
+  longer count toward the patch. It arrives with a disc of smooth ground.
+- Launching earns nothing: momentum comes from speed gained after launch.
+- Upkeep the orb can't pay adds up as debt. Each time it reaches 10, one
+  orbholder dies.
+- The orb makes a very slow trickle of momentum, so even an empty one sends out
+  a lone orbholder now and then.
+- Smoothed ground turns gray and dries out for good; roots shrink with it.
+- Orcs treat orbholders and the orb as enemies, by the rules they use for rival orcs.
+
+![Milestone 7b](docs/screenshots/milestone-7b-smoothing.png)
+
 ## Milestone 7: speed controls and the first orbholders
 
 - **+ / -** step the speed through 1x, 2x and 4x; the readout shows it.

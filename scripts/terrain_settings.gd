@@ -113,16 +113,27 @@ const CACTUS_THORNS := 1                    # damage back to whatever hits it
 # --- Orbholders (milestone 7) ----------------------------------------------------
 # All starting guesses, to tune by feel. Distances in tiles, times in seconds.
 # The orb: at play start, before anything grows, a connected patch of at least
-# ORB_PATCH_TILES empty sand tiles (no roots, no water, nothing standing) that
-# touches the desert gets an orb on its central tile. One orb per desert.
+# ORB_PATCH_TILES empty sand tiles (no roots, nothing standing, not water and not
+# touching water) that touches the desert gets an orb at its deepest point, the
+# spot farthest from the patch's edge. One orb per desert.
 const ORB_PATCH_TILES := 1000               # "about 1,000"
+const ORB_SIZE := Vector2i(4, 4)            # tiles; it floats, so it blocks nothing
+# Launching earns nothing, so the first runs need some smooth ground to speed up
+# on: the orb arrives with this much perfectly smooth ground around its centre.
+const ORB_SMOOTH_RADIUS := 9.0              # guess; at 6 the first runs earn less than upkeep
 const ORB_HEALTH := 20
 const ORB_CAPACITY := 100.0                 # momentum the orb can hold; deliveries beyond this are lost
 const ORB_START_MOMENTUM := 0.0
 const ORB_START_ORBHOLDERS := 3
+# The orb makes a little momentum by itself, so even an empty one sends out a lone
+# orbholder now and then, in case the desert has opened up.
+const ORB_TRICKLE := 0.05                   # momentum per second; guess (an empty orb spawns one every 200 s)
 const ORBHOLDER_COST := 10.0                # momentum for each new orbholder
 const ORBHOLDER_UPKEEP := 0.15              # momentum per orbholder per second, taken from the orb
-const ORBHOLDER_HEALTH := 6
+# Upkeep the orb can't pay adds up as debt, paid back before anything else.
+# Each time it reaches this, one orbholder dies and that much debt is cleared.
+const ORBHOLDER_DEBT_LIMIT := ORBHOLDER_COST
+const ORBHOLDER_HEALTH := 12                # was 6, which the thorns wore through in about a minute
 # Running: launched from the orb along an outward spiral.
 const SPIRAL_GAP := 3.0                     # tiles between turns of the spiral
 const LAUNCH_SPEED := 3.0                   # tiles per second when leaving the orb
@@ -142,13 +153,15 @@ const SLAM_DAMAGE := 2                      # a task slam (orcs also hit for 2)
 const SMOOTH_COST := 1.0                    # momentum spent per smoothing task
 const SMOOTH_STEP := 0.2                    # smoothness added per task to each tile in reach
 const SMOOTH_RADIUS := 1.5
-const MOMENTUM_PER_SPEED := 1.0             # momentum earned per tile/s of the run's top speed
+const SMOOTH_DRYING := 0.05                 # moisture lost per task by each tile in reach; it stays lost
+const MOMENTUM_PER_SPEED := 1.0             # momentum earned per tile/s gained above LAUNCH_SPEED
 const WALK_SPEED := 2.0                     # tiles per second walking home
 const REST_SECONDS := 1.0                   # at the orb before the next run
 const DROP_SECONDS := 60.0                  # dropped momentum vanishes after this
 
 # --- Drawing -----------------------------------------------------------------
 const TYPE_COLORS := [Color("2b5d8c"), Color("d8c08a"), Color("5f9a3c"), Color("2e5a2a")]
+const SMOOTHED_COLOR := Color("9a9a9e")     # ground blends to this gray as it is smoothed
 const HEAT_COLORS := [Color("0b0d1a"), Color("8a2a4a"), Color("f0a030"), Color("fff6b0")]  # 0 -> 1
 const UNDECIDED_COLORS := [Color("55565c"), Color("8a7c62")]  # not yet collapsed: open, desert
 const STALL_COLOR := Color("ff2020")        # the tile where a collapse dead end happened

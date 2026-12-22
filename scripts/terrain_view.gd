@@ -53,7 +53,11 @@ func redraw(map, stall_tile := Vector2i(-1, -1)) -> void:
 		if not map.decided[i]:
 			c = S.UNDECIDED_COLORS[map.desert[i]]
 		elif mode == Mode.TYPES:
-			c = S.TYPE_COLORS[S.type_of(map.water[i], map.roots[i])]
+			var type := S.type_of(map.water[i], map.roots[i])
+			c = S.TYPE_COLORS[type]
+			if type != S.Type.WATER:
+				var base: float = S.SMOOTHNESS_DESERT if map.region[i] == 2 else S.SMOOTHNESS_OTHER   # 2: Region.DESERT
+				c = c.lerp(S.SMOOTHED_COLOR, clampf((map.smoothness[i] - base) / (1.0 - base), 0.0, 1.0))
 		elif mode == Mode.FORESTS:
 			var fk: int = forests.forest_of[i]
 			if fk >= 0:

@@ -4,7 +4,8 @@ extends "res://scripts/world.gd"
 ## (terrain_settings.gd, Play), and every base is its own faction. None are
 ## allied. Milestone 7 adds cacti on unsmoothed desert and, at play start, an
 ## orb with its orbholders (orb.gd, orbholder.gd), whose smoothing changes
-## the map's smoothness live.
+## the map's smoothness live. Milestone 7b: smoothing also dries the ground,
+## and orcs fight orbholders and the orb.
 ##
 ## Milestone 3's world.gd still does all the orc, log, building, territory,
 ## sight and spending work, unchanged. This script swaps in the generated map
@@ -120,8 +121,15 @@ func _free_tree_tiles(area = null) -> Array:
 			continue
 		if is_blocked(t) or occupied.has(t) or ground_logs.has(t) or _is_next_to_any_main(t):
 			continue
+		if not _is_forest_floor(t):         # smoothing dried it out
+			continue
 		out.append(t)
 	return out
+
+
+func _is_forest_floor(t: Vector2i) -> bool:
+	var i := t.y * map_size.x + t.x
+	return S.type_of(map.water[i], map.roots[i]) == S.Type.FOREST_FLOOR
 
 
 func _on_spawn_timer() -> void:
@@ -238,7 +246,7 @@ func _base_spots(k: int, in_radius: Dictionary, gap) -> Array:
 			continue
 		var ok := true
 		for t in _footprint(o, fsize):
-			if forests.at(t) != k or is_blocked(t) or occupied.has(t):
+			if forests.at(t) != k or not _is_forest_floor(t) or is_blocked(t) or occupied.has(t):
 				ok = false
 				break
 			if gap != null and gap[t.y * map_size.x + t.x] < S.BASE_GAP_TILES:
@@ -471,9 +479,9 @@ func remove_cactus(c: Node) -> void:
 
 # --- The orb (milestone 7) -------------------------------------------------
 
-## At play start: the biggest connected patch of empty sand (no roots, no
-## water, nothing standing) that touches the desert gets an orb on its
-## central tile if it has ORB_PATCH_TILES tiles. One desert, so one orb.
+## At play start: the biggest connected patch of empty sand (no roots, nothing
+## standing, not water nor touching it) that touches the desert gets an orb at
+## its deepest point if it has ORB_PATCH_TILES tiles. One desert, so one orb.
 func _spawn_orb() -> void:
 	var n: int = map.count()
 	var seen := PackedByteArray()
@@ -508,24 +516,78 @@ func _spawn_orb() -> void:
 	if best.size() < S.ORB_PATCH_TILES:
 		print("NO ORB: biggest empty-sand patch is %d tiles (needs %d)" % [best.size(), S.ORB_PATCH_TILES])
 		return
-	var mid := Vector2.ZERO
-	for t in best:
-		mid += Vector2(t)
-	mid /= best.size()
-	var centre: Vector2i = best[0]
-	for t in best:
-		if Vector2(t).distance_squared_to(mid) < Vector2(centre).distance_squared_to(mid):
-			centre = t
+	var origin = _deepest_spot(best)
+	if origin == null:
+		print("NO ORB: no room for its footprint on the %d-tile patch" % best.size())
+		return
 	orb = Node2D.new()
 	orb.set_script(OrbScript)
 	add_child(orb)
-	orb.setup(self, centre)
-	print("ORB at %s on a %d-tile empty-sand patch" % [centre, best.size()])
+	orb.setup(self, origin)
+	_smooth_disc(orb.centre(), S.ORB_SMOOTH_RADIUS)
+	print("ORB at %s on a %d-tile empty-sand patch" % [origin, best.size()])
+
+
+## Where the orb's footprint sits farthest from the patch's edge (steps to the
+## nearest tile outside it), nearest the patch's middle among equals. Returns
+## the footprint's top-left tile, or null if it fits nowhere.
+func _deepest_spot(patch: Array):
+	var depth := {}
+	for t in patch:
+		depth[t] = 0
+	var ring: Array = []
+	var mid := Vector2.ZERO
+	for t in patch:
+		mid += Vector2(t) / patch.size()
+		for y in range(-1, 2):
+			for x in range(-1, 2):
+				if depth[t] == 0 and not depth.has(t + Vector2i(x, y)):
+					depth[t] = 1
+					ring.append(t)
+	var head := 0
+	while head < ring.size():
+		var t: Vector2i = ring[head]
+		head += 1
+		for y in range(-1, 2):
+			for x in range(-1, 2):
+				var q := t + Vector2i(x, y)
+				if depth.get(q, -1) == 0:
+					depth[q] = depth[t] + 1
+					ring.append(q)
+	var best = null
+	var best_depth := 0
+	var best_d := INF
+	for o in patch:
+		var least := 1 << 30
+		for t in _footprint(o, S.ORB_SIZE):
+			least = mini(least, depth.get(t, 0))
+		var d := (Vector2(o) + Vector2(S.ORB_SIZE) / 2.0).distance_squared_to(mid)
+		if least > best_depth or (least == best_depth and least > 0 and d < best_d):
+			best = o
+			best_depth = least
+			best_d = d
+	return best
+
+
+## Perfectly smooth ground under and around a newly arrived orb.
+func _smooth_disc(c: Vector2, r: float) -> void:
+	for y in range(int(floor(c.y - r)), int(ceil(c.y + r)) + 1):
+		for x in range(int(floor(c.x - r)), int(ceil(c.x + r)) + 1):
+			var t := Vector2i(x, y)
+			if in_map(t) and not is_water(t) and (Vector2(t) + Vector2(0.5, 0.5)).distance_to(c) <= r:
+				map.smoothness[y * map_size.x + x] = 1.0
+	smooth_changed = true
 
 
 func _empty_sand(i: int) -> bool:
 	var t := Vector2i(i % map_size.x, i / map_size.x)
-	return map.region[i] != TerrainMap.Region.WATER and map.roots[i] == 0.0 and not is_blocked(t)
+	if map.region[i] == TerrainMap.Region.WATER or map.roots[i] != 0.0 or is_blocked(t):
+		return false
+	for y in range(-1, 2):
+		for x in range(-1, 2):
+			if is_water(t + Vector2i(x, y)):
+				return false
+	return true
 
 
 func on_orb_destroyed(o: Node) -> void:
@@ -536,6 +598,87 @@ func on_orb_destroyed(o: Node) -> void:
 
 func orbholder_count() -> int:
 	return orb.orbholders.size() if orb != null else 0
+
+
+# --- Orcs against orbholders (milestone 7b) ---------------------------------
+# Orcs treat the orb like an enemy building and orbholders like enemy orcs, by
+# milestone 3's rules: only what is in sight, only from their own territory.
+# Orbholders and the orb float, so an orc can also be right under one.
+
+var _by_tile := {}                          # Vector2i -> orbholder, rebuilt at most once a frame
+var _by_tile_frame := -1
+
+
+func _orbholder_at(t: Vector2i) -> Node:
+	var now := Engine.get_process_frames()
+	if now != _by_tile_frame:
+		_by_tile_frame = now
+		_by_tile.clear()
+		if orb != null:
+			for h in orb.orbholders:
+				_by_tile[h.tile] = h
+	var h = _by_tile.get(t)
+	return h if h != null and is_instance_valid(h) and h.alive else null
+
+
+func adjacent_enemy_orc(o: Node) -> Node:
+	var foe = super.adjacent_enemy_orc(o)
+	if foe != null or orb == null:
+		return foe
+	var here := _orbholder_at(o.tile)
+	if here != null:
+		return here
+	for d in DIRS:
+		var h := _orbholder_at(o.tile + d)
+		if h != null:
+			return h
+	return null
+
+
+func adjacent_building(o: Node, own: bool, sites_only: bool) -> Node:
+	var b = super.adjacent_building(o, own, sites_only)
+	if b != null or own or orb == null:
+		return b
+	if orb.has_tile(o.tile):
+		return orb
+	for d in DIRS:
+		if orb.has_tile(o.tile + d):
+			return orb
+	return null
+
+
+func enemy_building_tiles(f) -> Array:
+	var out := super.enemy_building_tiles(f)
+	if orb != null:
+		for t in orb.tiles():
+			if f.sees(t):
+				out.append(t)
+	return out
+
+
+func enemy_orc_tiles(f) -> Array:
+	var out := super.enemy_orc_tiles(f)
+	if orb != null:
+		for h in orb.orbholders:
+			if f.sees(h.tile) and f.territory.has(h.tile):
+				out.append(h.tile)
+	return out
+
+
+## Expansion aims at the orb too when it is in sight and nearer than any orc
+## target, and at the nearest orbholder in sight when there is nothing else.
+func _enemy_in_sight(f, home: Vector2):
+	var best = super._enemy_in_sight(f, home)
+	if orb == null:
+		return best
+	if orb.tiles().any(func(t): return f.sees(t)):
+		if best == null or orb.centre().distance_squared_to(home) < best.distance_squared_to(home):
+			return orb.centre()
+	if best == null:
+		for h in orb.orbholders:
+			if f.sees(h.tile) and (best == null or h.pos.distance_squared_to(home) < best.distance_squared_to(home)):
+				best = h.pos
+	return best
 
 
 # --- What orbholders ask of the world (milestone 7) ------------------------
@@ -619,7 +762,9 @@ func aggro_target(p: Vector2):
 	return best
 
 
-## Raise the smoothness of every land tile within r of p by step, up to 1.
+## Raise the smoothness of every land tile within r of p by step, up to 1, and
+## dry it by SMOOTH_DRYING. Roots can't stay above the moisture that feeds them,
+## so forest floor thins to grass and then sand. Nothing wets it again.
 func smooth_around(p: Vector2, r: float, step: float) -> void:
 	var c := Vector2i(p.floor())
 	var ri := int(ceil(r))
@@ -634,6 +779,8 @@ func smooth_around(p: Vector2, r: float, step: float) -> void:
 			if map.smoothness[i] < 1.0:
 				map.smoothness[i] = minf(1.0, map.smoothness[i] + step)
 				tiles_smoothed += 1
+			map.moisture[i] = maxf(0.0, map.moisture[i] - S.SMOOTH_DRYING)
+			map.roots[i] = minf(map.roots[i], map.moisture[i])
 	smooth_changed = true
 
 
