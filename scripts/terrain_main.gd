@@ -164,10 +164,11 @@ func _update_readout() -> void:
 		var orb_text := "no orb"
 		if world.orb != null:
 			orb_text = "orbholders %d  orb %d/%d" % [world.orbholder_count(), int(world.orb.store), int(S.ORB_CAPACITY)]
-		readout.text = "seed %d  play %d:%02d  speed %dx [+/-]  view: %s [H]\nbases %d  orcs %d  trees %d  cacti %d  %s\n%d updates/s" % [
+		readout.text = "seed %d  play %d:%02d  speed %dx [+/-]  view: %s [H]\nbases %d  orcs %d  trees %d  cacti %d  %s\nfish %d  starved %d  seaweed %d  %d updates/s" % [
 			seed_value, int(t) / 60, int(t) % 60, int(Engine.time_scale), view.mode_name(),
 			world.alive_factions().size(), world.orc_count(), world.trees.size(), world.cacti.size(),
-			orb_text, Engine.get_frames_per_second()]
+			orb_text, world.water_life.fish.size(), world.water_life.starved, world.water_life.seaweed.size(),
+			Engine.get_frames_per_second()]
 		return
 	var took := _wall_seconds if gen.is_done() else (Time.get_ticks_msec() - _started_msec) / 1000.0
 	var state: String = gen.phase_name()
@@ -190,6 +191,9 @@ func _print_summary() -> void:
 				huts += 1
 	print("  expansion flags built %d, supply huts built %d, orc deaths %d, logs held %d" % [
 		flags, huts, world.orc_deaths, world.factions.reduce(func(acc, f): return acc + f.logs, 0)])
+	var wl = world.water_life
+	print("  fish %d (spawned %d, starved %d), corpses %d, seaweed %d (eaten %d)" % [
+		wl.fish.size(), wl.spawned, wl.starved, wl.corpses, wl.seaweed.size(), wl.eaten])
 	if world.orb != null:
 		var o = world.orb
 		var states := {}

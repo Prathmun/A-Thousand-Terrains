@@ -13,6 +13,7 @@ var smoothness := PackedFloat32Array()
 var moisture := PackedFloat32Array()
 var region := PackedByteArray()
 var desert := PackedByteArray()     # 1 inside the desert wedge
+var shallow := PackedByteArray()    # 1 on water near land; empty until play starts
 var decided := PackedByteArray()    # 1 once wave function collapse has chosen this tile's piece
 
 
@@ -34,6 +35,21 @@ func count() -> int:
 
 func index(x: int, y: int) -> int:
 	return y * size.x + x
+
+
+## Mark water within `reach` tiles of land (diagonals count) as shallow. The map
+## edge is not land.
+func mark_shallows(reach: int) -> void:
+	shallow.resize(count())
+	shallow.fill(0)
+	for y in size.y:
+		for x in size.x:
+			if region[index(x, y)] == Region.WATER:
+				continue
+			for ny in range(maxi(0, y - reach), mini(size.y, y + reach + 1)):
+				for nx in range(maxi(0, x - reach), mini(size.x, x + reach + 1)):
+					if region[index(nx, ny)] == Region.WATER:
+						shallow[index(nx, ny)] = 1
 
 
 ## A hash of every value, for checking that the same seed gives the same map.

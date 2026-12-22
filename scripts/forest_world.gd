@@ -21,6 +21,7 @@ const Generator := preload("res://scripts/terrain_generator.gd")
 const TerrainMap := preload("res://scripts/terrain_map.gd")
 const ART_CYAN := Color8(0, 229, 255)       # faction-coloured pixels in the cyan art
 const CactusScript := preload("res://scripts/cactus.gd")
+const WaterLifeScript := preload("res://scripts/water_life.gd")
 const OrbScript := preload("res://scripts/orb.gd")
 const SPARK := preload("res://art/stock/kenney-micro-roguelike-1.2/Tiles/Colored/tile_0116.png")
 
@@ -39,6 +40,7 @@ var desert_land: Array[Vector2i] = []       # desert tiles that aren't water
 var orb = null                              # the orb, if one spawned
 var orb_patch_tiles := 0                    # size of the biggest empty-sand patch at play start
 var orbholder_layer: Node2D
+var water_life: Node2D                      # seaweed, fish and corpses (milestone 8)
 var smooth_changed := false                 # smoothness changed since the view last redrew
 var tiles_smoothed := 0                     # smoothing touches, for the report
 var orbholder_deaths := 0
@@ -55,6 +57,7 @@ func setup(p_map, p_seed: int) -> void:
 	map = p_map
 	map_size = map.size
 	seed(p_seed)
+	map.mark_shallows(S.SHALLOW_TILES)
 	forests = Forests.new(map)
 	forest_trees.resize(forests.count())
 	water.resize(map.count())
@@ -71,6 +74,10 @@ func setup(p_map, p_seed: int) -> void:
 func _ready() -> void:
 	reveal = true                           # no player yet: everything is shown, no fog
 	$HUD.visible = false
+	water_life = Node2D.new()
+	water_life.set_script(WaterLifeScript)
+	add_child(water_life)
+	water_life.setup(self)
 	orbholder_layer = Node2D.new()
 	add_child(orbholder_layer)
 	_spawn_orb()                            # orbholders spawn first, before anything grows

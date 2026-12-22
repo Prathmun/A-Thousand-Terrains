@@ -159,8 +159,24 @@ const WALK_SPEED := 2.0                     # tiles per second walking home
 const REST_SECONDS := 1.0                   # at the orb before the next run
 const DROP_SECONDS := 60.0                  # dropped momentum vanishes after this
 
+# --- Water life (milestone 8) ----------------------------------------------------
+# Water this close to land (diagonals count) is shallow; the rest is deep. At 1
+# about a fifth of the water is deep; at 3 almost none is.
+const SHALLOW_TILES := 1
+const SEAWEED_SPAWN_SECONDS := 1.0          # one new seaweed this often; guess
+const SEAWEED_SHALLOW_WEIGHT := 3.0         # a shallow tile is this many times as likely to get it; guess
+const FISH_SPAWN_SECONDS := 4.0             # one new fish this often, with no cap; guess
+const FISH_HUNGRY_SECONDS := 30.0           # eats one seaweed this often
+const FISH_STARVE_SECONDS := 60.0           # dies this long after its last meal
+const FISH_SENSE := 8                       # tiles of swimming a hungry fish can sense seaweed from; guess
+const FISH_SPEED := 2.0                     # tiles per second; guess
+const FISH_PAUSE_MAX := 1.5                 # longest rest between swims when not hungry; guess
+const FISH_STARVING_TINT := Color(0.6, 0.6, 0.7)
+const CORPSE_STAGE_SECONDS := 40.0          # each of the three stages: just died, rotting, bones
+
 # --- Drawing -----------------------------------------------------------------
 const TYPE_COLORS := [Color("2b5d8c"), Color("d8c08a"), Color("5f9a3c"), Color("2e5a2a")]
+const SHALLOW_COLOR := Color("4583b8")      # water near land; deep water keeps the water colour
 const SMOOTHED_COLOR := Color("9a9a9e")     # ground blends to this gray as it is smoothed
 const HEAT_COLORS := [Color("0b0d1a"), Color("8a2a4a"), Color("f0a030"), Color("fff6b0")]  # 0 -> 1
 const UNDECIDED_COLORS := [Color("55565c"), Color("8a7c62")]  # not yet collapsed: open, desert

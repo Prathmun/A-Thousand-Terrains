@@ -20,6 +20,21 @@ Early days: right now this is a bare Godot project with an empty main scene.
 The game renders at 320x180 and scales up by whole numbers, with nearest-neighbor
 filtering, so 8x8 pixel art stays crisp.
 
+## Milestone 8: seaweed and fish
+
+- Water next to land is shallow and drawn lighter; the rest is deep.
+- Seaweed grows on any water, three times as readily in the shallows.
+- Fish spawn on a timer wherever a 2x2 block of water is open. There is no cap.
+- A fish gets hungry after 30 s and swims to seaweed it can sense. After 60 s
+  without a meal it starves, paling as it goes.
+- A dead fish decays through three stages over two minutes: just died, rotting, bones.
+- The readout shows fish, fish starved and seaweed.
+
+Every number is in the Water life section of `scripts/terrain_settings.gd`. The
+sprites come from `tools/make_water_art.py`.
+
+![Milestone 8](docs/screenshots/milestone-8-water-life.png)
+
 ## Milestone 7b: orbholders earn their speed
 
 - The orb is 4x4 tiles: a core with two crossed rings and a particle circling
