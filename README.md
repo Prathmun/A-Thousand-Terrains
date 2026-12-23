@@ -20,6 +20,27 @@ Early days: right now this is a bare Godot project with an empty main scene.
 The game renders at 320x180 and scales up by whole numbers, with nearest-neighbor
 filtering, so 8x8 pixel art stays crisp.
 
+## Milestone 9: crab people
+
+- Five fish corpses in one body of water call three crab people, who use the
+  corpses up. There can be any number of colonies.
+- They swim to the nearest shore beside deep water and build a reef of coral from
+  fish bones: corpses they fetch, or fish they eat.
+- All coral grows along one space-filling curve that folds across the whole map.
+  Coral makes the water around it shallow, and each reef makes extra seaweed and fish.
+- Crabs eat only fish the reef can't keep, and strays: fish born at their reef
+  that got away into deep water. Digesting takes time, so a big reef outgrows them.
+- Fish keep off coral unless crowded or very hungry. Hungry fish that sense no
+  seaweed tend toward deep water.
+- Crabs and coral both start bone white and turn pink with age.
+- Nothing kills crabs yet, so after about 20 minutes reefs fill most of the water
+  they can reach.
+
+Every number is in the Crab people section of `scripts/terrain_settings.gd`. The
+sprites come from `tools/make_crab_art.py`.
+
+![Milestone 9](docs/screenshots/milestone-9-crab-people.png)
+
 ## Milestone 8: seaweed and fish
 
 - Water next to land is shallow and drawn lighter; the rest is deep.

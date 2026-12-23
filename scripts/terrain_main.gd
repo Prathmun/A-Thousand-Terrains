@@ -164,10 +164,11 @@ func _update_readout() -> void:
 		var orb_text := "no orb"
 		if world.orb != null:
 			orb_text = "orbholders %d  orb %d/%d" % [world.orbholder_count(), int(world.orb.store), int(S.ORB_CAPACITY)]
-		readout.text = "seed %d  play %d:%02d  speed %dx [+/-]  view: %s [H]\nbases %d  orcs %d  trees %d  cacti %d  %s\nfish %d  starved %d  seaweed %d  %d updates/s" % [
+		readout.text = "seed %d  play %d:%02d  speed %dx [+/-]  view: %s [H]\nbases %d  orcs %d  trees %d  cacti %d  %s\nfish %d  starved %d  seaweed %d  crabs %d  coral %d  %d updates/s" % [
 			seed_value, int(t) / 60, int(t) % 60, int(Engine.time_scale), view.mode_name(),
 			world.alive_factions().size(), world.orc_count(), world.trees.size(), world.cacti.size(),
 			orb_text, world.water_life.fish.size(), world.water_life.starved, world.water_life.seaweed.size(),
+			world.water_life.crabs.size(), world.water_life.coral.age.size(),
 			Engine.get_frames_per_second()]
 		return
 	var took := _wall_seconds if gen.is_done() else (Time.get_ticks_msec() - _started_msec) / 1000.0
@@ -192,8 +193,12 @@ func _print_summary() -> void:
 	print("  expansion flags built %d, supply huts built %d, orc deaths %d, logs held %d" % [
 		flags, huts, world.orc_deaths, world.factions.reduce(func(acc, f): return acc + f.logs, 0)])
 	var wl = world.water_life
-	print("  fish %d (spawned %d, starved %d), corpses %d, seaweed %d (eaten %d)" % [
-		wl.fish.size(), wl.spawned, wl.starved, wl.corpses, wl.seaweed.size(), wl.eaten])
+	print("  fish %d (spawned %d, starved %d, %d of them in deep water), corpses %d, seaweed %d (eaten %d)" % [
+		wl.fish.size(), wl.spawned, wl.starved, wl.starved_deep, wl.corpses, wl.seaweed.size(), wl.eaten])
+	print("  crabs %d in %d reefs (called %d times), coral %d, fish born at reefs %d, culled %d, strays caught %d, deep tiles left %d" % [
+		wl.crabs.size(), wl.reefs.size(), wl.arrivals, wl.coral.age.size(), wl.reef_fish, wl.culled, wl.strays_caught, wl._deep.size()])
+	for r in wl.reefs:
+		print("    reef %s: crabs %d, coral %d, fish near %d of %d kept" % [str(r.home), r.crabs.size(), r.coral.size(), r.fish_near(), r.fish_kept()])
 	if world.orb != null:
 		var o = world.orb
 		var states := {}

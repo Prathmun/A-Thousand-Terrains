@@ -170,9 +170,41 @@ const FISH_HUNGRY_SECONDS := 30.0           # eats one seaweed this often
 const FISH_STARVE_SECONDS := 60.0           # dies this long after its last meal
 const FISH_SENSE := 8                       # tiles of swimming a hungry fish can sense seaweed from; guess
 const FISH_SPEED := 2.0                     # tiles per second; guess
+# A hungry fish that senses no seaweed tends toward deep water: this share of its
+# swims go that way, the rest wander. 0 is pure wandering.
+const FISH_DEEP_DRIFT := 0.6                # guess
 const FISH_PAUSE_MAX := 1.5                 # longest rest between swims when not hungry; guess
 const FISH_STARVING_TINT := Color(0.6, 0.6, 0.7)
 const CORPSE_STAGE_SECONDS := 40.0          # each of the three stages: just died, rotting, bones
+
+# --- Crab people (milestone 9) ---------------------------------------------------
+# Arrival: this many fish corpses in one body of water call this many crabs, who
+# use the corpses up. Corpses a crab is already fetching don't count.
+const CRAB_CALL_CORPSES := 5
+const CRAB_ARRIVALS := 3
+# They settle on the nearest shore beside deep water. If a reef is already within
+# this many tiles of it they join that reef instead of starting one.
+const REEF_JOIN_TILES := 20                 # guess
+const CRAB_SPEED := 2.5                     # tiles per second; a little faster than a fish; guess
+const CRAB_RANGE := 24                      # tiles from home it will go for a corpse; guess
+const CRAB_HUNT_RANGE := 24                 # tiles from home it will go after a stray; guess
+const CRAB_DIGEST_SECONDS := 20.0           # between meals, the limit on culling; guess
+const CRAB_CHASE_SECONDS := 15.0            # gives up on a fish after this; guess
+const CRAB_WORK_SECONDS := 1.0              # to pick up bones or place coral; guess
+const CRAB_STAGE_SECONDS := 90.0            # each of the first four ages, bone to pink; guess
+# The reef.
+const CORAL_PER_FISH_BONES := 3             # tiles of coral built from one fish; guess
+const REEF_SPAN := 20                       # tiles from home it can spread; guess
+const REEF_REACH := 2                       # water this close to coral belongs to the reef; guess
+const REEF_SEAWEED_PER_SECOND := 0.012      # extra seaweed from each tile of coral; guess
+const REEF_FISH_PER_SECOND := 0.003         # extra fish from each tile of coral; guess
+const REEF_MIN_FISH := 2                    # fish the crabs always leave at the reef; guess
+const CORAL_PER_FISH := 3                   # tiles of coral that keep one fish; more fish are surplus; guess
+const CORAL_STAGE_SECONDS := 120.0          # bone, then turning, then pink; guess
+# Coral puts fish off: they only cross it when crowded or this long without food.
+const FISH_BOLD_SECONDS := 45.0             # guess
+const FISH_CROWD := 4                       # other fish within FISH_CROWD_TILES; guess
+const FISH_CROWD_TILES := 2
 
 # --- Drawing -----------------------------------------------------------------
 const TYPE_COLORS := [Color("2b5d8c"), Color("d8c08a"), Color("5f9a3c"), Color("2e5a2a")]
