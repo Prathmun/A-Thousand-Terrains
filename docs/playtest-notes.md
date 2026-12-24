@@ -11,3 +11,7 @@ Quotes are his words.
    connected water". Today `callVessels` in `sim/waters.inl` looks for a reef within 40 tiles in a
    straight line, even across land, so a reef in one lake can stop Vessels rising in another.
    This will likely mean more reefs, so rerun the long tests after changing it.
+3. **Dreamers against Vessels.** "It seems like the dreamers are both very strong and spawn very
+   readily. The vessels don't seem to have much of a chance." The eight 24-hour test worlds agree:
+   about 10 wakings per hour of world time, one awake about half the time, and Vessels down to
+   1-6% of the map over the last five hours in every world, after peaks of 10-59%.
