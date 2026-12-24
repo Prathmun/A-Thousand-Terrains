@@ -1,0 +1,128 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>A Thousand Terrains: overnight build report</title></head><body>
+<h1>A Thousand Terrains: overnight build report</h1>
+<p>December 24, 2026. Built from the game principles, on branch <b>overnight/ecology</b>. Local only: nothing was pushed, and no existing branch was touched.</p>
+<p><b>The game runs with all five peoples, and the world keeps moving.</b> In 24-hour test worlds, all your checks passed on all eight seeds. With the layering I added switched off, the same rules lock up: the deep takes about half the map and the ground nearly stops changing. One of the eight worlds still fell into a drowned state and had not left it ten hours later.</p>
+<img src="world.jpg" width="620">
+<p><i>Two hours into seed 1. The card on the left belongs to the Kith, the new meadow people.</i></p>
+
+<h2>Play it</h2>
+<p>Open the folder <b>A Thousand Terrains (ecology build)</b> and run the .exe. Keep terrains.dll beside it. Your earlier build is untouched.</p>
+<ul>
+<li><b>Click any ground</b> to read how it came to be. Click a people to follow it.</li>
+<li><b>Drag the graph</b> at the bottom to see older maps, or press R to replay all of it.</li>
+<li><b>Speed</b> goes 1x, 4x, 16x, 64x and Max, which ran about 300x on this computer. At 1x the interesting turns take an hour or more.</li>
+<li><b>The world saves itself</b> every two minutes and when you close it, and picks up where it was. There is one save. New world overwrites it.</li>
+<li><b>tuning.txt</b> holds 108 numbers, each with a line saying what it does. Edit and restart; no compiling.</li>
+</ul>
+
+<h2>The five peoples</h2>
+<p>Each has three ages, and takes one of three paths in its second age depending on what is around it.</p>
+<table border="1" cellpadding="5">
+<tr><th>People</th><th>Geometry</th><th>As they grow</th><th>What undoes them</th></tr>
+<tr><td><b>Orcs</b><br>forest</td><td>Rows of writing, read outward from the flag. Each letter cuts the roots under it.</td><td>Raids, sun symbols that dry the ground, tougher orcs. Paths: Reavers, Sun-scribes, Hunt-lords.</td><td>They clear the wood that feeds them. A hungry golden clan breaks in two.</td></tr>
+<tr><td><b>Orbholders</b><br>desert</td><td>One unbroken spiral on polished ground.</td><td>Moons, ring roads, then the Alignment. Paths: Close dance, Wide dance, Still-riders who cross the abyss.</td><td>The Alignment is both: the orb shatters, and its shards start new orbs far away.</td></tr>
+<tr><td><b>Vessels</b><br>shallows</td><td>Coral along one space-filling curve.</td><td>Great crabs that walk inland and dig rivers. Reefs that divide, sometimes into enemies. Paths: River-makers, Deep reef, Kelp-herds.</td><td>A big reef is loud, and noise wakes Dreamers.</td></tr>
+<tr><td><b>Dreamers</b><br>deep water</td><td>No line at all. They erase difference.</td><td>The larger the still water, the vaster the one that rises. Paths: Drowner, Hollow.</td><td>Perfect stillness: one may die dreaming, and an island rises from the body. Lantern beds also grow there and trouble its sleep.</td></tr>
+<tr><td><b>Kith</b><br>meadow (new)</td><td>The web. Rings of mushrooms joined by threads, always closing triangles.</td><td>Old Caps that guard the rings, then a great web that fruits across water. Paths: Grove-tenders, Thorn-knit, Marsh-knit.</td><td>They turn their own meadow into forest, which calls orcs. Blight travels the threads, so the best-joined web dies fastest.</td></tr>
+</table>
+<h3>The Kith, designed from your principles</h3>
+<p>Their story: in the beginning everything was alone, until one root touched another. The world is the knots between things. The web is also the literal rule. Cut a web in two and there are two peoples; let two webs touch and they become one. They rise from what others leave behind: stumps, corpses, and the bones of rabbits on a meadow nobody uses. So the harder orcs cut, the more Kith there are.</p>
+<img src="kith-and-orcs.jpg" width="620">
+<p><i>A great web in the forest, with two golden orc clans above and to the right. The pale ground is what their sun symbols burned dry.</i></p>
+<img src="dreamer.jpg" width="620">
+<p><i>A Dreamer, just woken, sinking a reef.</i></p>
+
+<h2>Test results</h2>
+<p>Final rules: eight worlds of 24 hours each. The "layers off" column is the same seeds with the nine settings behind the layering turned off. The pass marks are my thresholds, not yours.</p>
+<table border="1" cellpadding="5">
+<tr><th>Your check</th><th>Final rules</th><th>Layers off</th></tr>
+<tr><td><b>Factions rise and fall</b></td><td>Pass. 9,131 colonies reached their second age and about 95% or more of each people's have since fallen. Peoples were wiped off the map 36 times and came back 30.</td><td>Pass</td></tr>
+<tr><td><b>Spillover</b></td><td>Pass. 17% of ground changes were made more than 24 tiles from the maker's home (lowest world 14%).</td><td>Pass, 10% (lowest 8%)</td></tr>
+<tr><td><b>Never settles</b></td><td>Pass. Changes per tile per hour, by quarter of the day: 1.56, 1.62, 1.44, 1.44.</td><td><b>Fail.</b> 1.24, 0.82, 0.64, 0.59</td></tr>
+<tr><td><b>Abyss in the last hour</b></td><td>28% of the map on average, 49% at worst</td><td><b>Fail.</b> 51% on average, 79% at worst</td></tr>
+<tr><td><b>Seeds unfold differently</b></td><td>Pass. All eight histories of who led are different. Worlds are about five times further from each other than from themselves an hour earlier.</td><td>Pass</td></tr>
+</table>
+<img src="worlds.png" width="640">
+<img src="worlds-unlayered.png" width="640">
+<p><b>Pushing a world.</b> I ran four seeds again with a god's hand at the one-hour mark and compared each with its untouched twin. Turning a spot three tiles wide to water left 49% of the map on different ground three hours later, but the overall mix of ground stayed close to the twin's. So details scatter easily while a world keeps its character. Some of that scatter is only the dice falling in a new order after the push. Drowning a circle 90 tiles wide is different: three hours later most of that scar was still there.</p>
+<p><b>Other checks.</b> The same seed always gives the same world, and a saved world continues exactly as it would have. Memory-safety runs were clean on seeds 1, 3, 9 and 12. A scripted player that presses every control passed all of its checks. The exported .exe starts, closes, saves and resumes.</p>
+
+<h2>The attractor map</h2>
+<p>I cut the maps into neighbourhoods of 24 by 24 tiles, sorted them into kinds, and followed each through the day.</p>
+<img src="attractors.png" width="640">
+<h3>Cycles</h3>
+<p>These loops turn one way far more often than the other, which makes them real cycles and not back-and-forth.</p>
+<table border="1" cellpadding="5">
+<tr><th>Loop</th><th>Forward</th><th>Backward</th></tr>
+<tr><td>Forest with abyss, then reef over the abyss, then open abyss, then back</td><td>128</td><td>30</td></tr>
+<tr><td>Cracked dunes, then Kith forest, then orb floor, then back</td><td>97</td><td>10</td></tr>
+<tr><td>Orb floor, then Kith forest, then orc clearing, then back</td><td>59</td><td>16</td></tr>
+<tr><td>Forest with abyss, then Kith forest, then wild forest, then back</td><td>45</td><td>14</td></tr>
+<tr><td>Cracked dunes, then Kith forest, then orc clearing, then orb floor, then back</td><td>31</td><td>0</td></tr>
+</table>
+<p>The loop you predicted is there too: orcs cut forest to meadow and the meadow people raise it back. Half the time an orc clearing ends, Kith forest comes next, and Kith forest becomes an orc clearing again about a quarter of the time.</p>
+<h3>Stable attractors</h3>
+<ul>
+<li><b>The abyss is the deepest one.</b> A neighbourhood passes through 3.8 other states on average before it first gets there. It then leaves again 96% of the time. With the layers off it leaves 62% of the time, and one visit in ten lasts 19 hours or more.</li>
+<li><b>The drowned world is still there.</b> In seed 1 the Vessels grew to 59% of the map, woke the deep, and drowned. That world stayed drowned for its last ten hours. It took three other whole-world states to get there.</li>
+</ul>
+<h3>How I put layers over them</h3>
+<table border="1" cellpadding="5">
+<tr><th>What locked</th><th>What now works against it</th></tr>
+<tr><td>The abyss only grew</td><td>Seaweed builds walls in from the rim. Leaves silt up the edges. A Dreamer can die of stillness and leave an island. Lantern beds grow in still water, feed fish, and trouble the sleepers. Two Dreamers awake near each other fight.</td></tr>
+<tr><td>Dreamers woke in an endless chain</td><td>The deep goes deaf for a while after one sleeps, and open abyss swallows sound.</td></tr>
+<tr><td>Polished floor never healed</td><td>Cactus seed cracks any floor no orb looks after.</td></tr>
+<tr><td>Empty meadow stayed empty</td><td>Rabbits breed and starve there, and their bones raise Kith. Before this, orcs were wiped out 22 times in eight day-long worlds; after it, 5 times.</td></tr>
+</table>
+
+<h2>What I tore down, and why</h2>
+<p>Everything old is still on its branch, and the milestone 9 scene still runs from this one: open terrain.tscn and press F6.</p>
+<table border="1" cellpadding="5">
+<tr><th>Replaced</th><th>Reason</th></tr>
+<tr><td>The simulation, where each creature was its own Godot node</td><td>It could not run fast enough for "as fast as mechanically possible", or for testing days of world time. The new one is C++ and does a day in about ten minutes with eight worlds side by side.</td></tr>
+<tr><td>Fog of war and the forest labels</td><td>You watch the whole ecology now, and fog hides what you would want to ask about.</td></tr>
+<tr><td>Map size and generation</td><td>Now 192 by 192 tiles, with room for all five peoples to collide.</td></tr>
+<tr><td>Numbers from milestones 3 to 9</td><td>They were tuned for one or two peoples at a time. I kept the behaviours and retuned them together.</td></tr>
+</table>
+
+<h2>Every guess I made</h2>
+<table border="1" cellpadding="5">
+<tr><th>Guess</th><th>Principle it served</th></tr>
+<tr><td>The Kith's geometry is a web of triangles, and a connected web is one people.</td><td>A theology is a geometry</td></tr>
+<tr><td>Kith rise from stumps, corpses and rabbit bones.</td><td>Local conditions, not global limits</td></tr>
+<tr><td>Nothing has a map-wide cap or spawn rate. Crowding is judged only by nearby tiles.</td><td>Local conditions, not global limits</td></tr>
+<tr><td>Leaves silting water, seaweed walls, cactus cracks and rotting fish count as life changing the land.</td><td>Only life changes the land</td></tr>
+<tr><td>The Alignment smooths a wide area at once. I count it as the orbholders' act.</td><td>Only life changes the land</td></tr>
+<tr><td>Every people has three ages, and the last carries its own undoing.</td><td>Dominance brings complexity, in tension between downfall and ascension</td></tr>
+<tr><td>A path is chosen from the surrounding ground, not by dice, except when a colony splits.</td><td>Different triggers, different unfoldings</td></tr>
+<tr><td>Dreamers wake to noise, and every people makes noise in its own way.</td><td>Spillover from another local system</td></tr>
+<tr><td>Orb shards land at least 45 tiles away.</td><td>Spillover from another local system</td></tr>
+<tr><td>A dead Dreamer becomes an island.</td><td>Nothing in this world is permanent but change</td></tr>
+<tr><td>Small things take seconds or minutes, colonies take tens of minutes, and the map takes hours.</td><td>Your answer on pace: legible first, some patterns slow, some fast</td></tr>
+<tr><td>Every tile remembers its last four changes, the map can be replayed, and a chronicle names what happened.</td><td>"Well how did we get here"</td></tr>
+<tr><td>Peoples get names, mottos and causes of death.</td><td>Depth, so that you root for them</td></tr>
+<tr><td>Sap moves along threads, strained threads flash red, blight turns them purple, and sleeping orcs show a zzz.</td><td>Every mechanic is visible</td></tr>
+<tr><td>All new art is drawn by a script from palette v1 and your sprites. Glow was added for the neon colours.</td><td>The agent makes its own art; no diffusion models</td></tr>
+<tr><td>Control is six sliders per people: gather, grow, fight, sacred work, range and heavy units.</td><td>A little before RTS controls</td></tr>
+<tr><td>The god hand can break any rule, and the chronicle records each use.</td><td>God mode is the player's exception</td></tr>
+<tr><td>I left god mode and faction control thin.</td><td>Your answer: depth of the ecology first</td></tr>
+</table>
+
+<h2>What is weak</h2>
+<ul>
+<li><b>Worlds share an outline.</b> In most seeds orcs lead first, Vessels swell for hours, then a drowning resets the coast. When and how hard it happens varies a lot, but you may start to recognise it.</li>
+<li><b>The second half of a day can be lopsided.</b> In seeds 1, 3, 4, 7, 11 and 12 one people led most of the last ten hours, though the ground kept changing under it.</li>
+<li><b>Some paths are rare.</b> Only 40 of 3,724 grown webs became Marsh-knit, and Vessels favour the Deep reef everywhere.</li>
+<li><b>Two of the eight seeds have almost no Orbholders,</b> because they generate without a big enough desert.</li>
+<li><b>Most Kith webs are tiny and brief.</b> They usually join a neighbour within a minute.</li>
+<li><b>There is no sound,</b> and I have only run it on this computer.</li>
+<li><b>I can't test whether it is beautiful, or whether you root for anyone.</b> That needs you.</li>
+</ul>
+
+<h2>Where things are</h2>
+<ul>
+<li>Code: C:\Users\Prath\A-Thousand-Terrains, branch overnight/ecology. The README has a new section at the top.</li>
+<li>Rules: the sim folder, one file per people. The Kith are described in docs/meadow-people.md.</li>
+<li>Tests: tools/lab_run.py runs many worlds, tools/principles.py runs your checks, tools/attractors.py draws the attractor map, and tools/shocks.py pushes worlds and compares them.</li>
+</ul>
+</body></html>

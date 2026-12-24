@@ -87,15 +87,15 @@ if __name__ == "__main__":
     if a.png:                               # the local map as a picture: how common, how sticky, how deep, and where it leads
         import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt; from matplotlib.patches import FancyArrowPatch
         J, names, share, big, depth, left, life = res[24]; bg, ink, dim, grid = "#0d0b1a", "#e8e6ff", "#8a8fc4", "#2e2a5c"; plt.rcParams.update({"font.family": "Segoe UI", "text.color": ink})
-        fig, ax = plt.subplots(figsize=(13, 8.2), dpi=110, facecolor=bg); ax.set_facecolor(bg); o = np.argsort(depth); xs = np.array(depth, float); xs[o] = np.maximum.accumulate(xs[o]); ys = np.zeros(len(o))
-        for q, i in enumerate(o): ys[i] = (0, 1.15, -1.15, 0.45, -0.45)[q % 5]
+        fig, ax = plt.subplots(figsize=(13, 8.2), dpi=110, facecolor=bg); ax.set_facecolor(bg); o = np.argsort(depth); xs = np.zeros(len(o)); xs[o] = np.arange(len(o)); ys = np.zeros(len(o))
+        for q, i in enumerate(o): ys[i] = (0, .95, -.95)[q % 3]
         P = J.copy(); np.fill_diagonal(P, 0); tot = P.sum(1, keepdims=True); P = P / np.maximum(1, tot); rad = 14 + 62 * np.sqrt(share)
         for i in range(len(o)):
             for j in range(len(o)):
                 if i != j and P[i, j] >= .15: ax.add_patch(FancyArrowPatch((xs[i], ys[i]), (xs[j], ys[j]), connectionstyle="arc3,rad=0.16", arrowstyle="-|>", mutation_scale=13, shrinkA=rad[i] * .62, shrinkB=rad[j] * .62, lw=.8 + 5 * P[i, j], color="#9b5cff", alpha=.35 + .5 * P[i, j], zorder=1))
         ax.scatter(xs, ys, s=(rad * 1.15) ** 2, c="#1f1a3a", edgecolors="#00e5ff", linewidths=1.5, zorder=2)
-        for i in range(len(o)): ax.text(xs[i], ys[i], f"{100*share[i]:.0f}%", ha="center", va="center", fontsize=12, weight="bold", zorder=3); ax.annotate(f"{names[i]}\nstays {life[i]:.0f} min, {left[i]:.0f}% leave", (xs[i], ys[i]), xytext=(0, -rad[i] * .62 - 5), textcoords="offset points", ha="center", va="top", fontsize=9, color=ink, linespacing=1.35, zorder=4, bbox=dict(fc=bg, ec="none", alpha=.75, pad=1))
-        ax.set_xlim(-.6, max(xs) + .7); ax.set_ylim(-1.75, 1.5); ax.set_yticks([]); ax.tick_params(colors=dim); ax.set_xlabel("How many other states a neighbourhood passes through before it first gets here", color=dim)
+        for i in range(len(o)): ax.text(xs[i], ys[i], f"{100*share[i]:.0f}%", ha="center", va="center", fontsize=12, weight="bold", zorder=3); ax.annotate(f"{names[i]}\ndepth {depth[i]:.1f}, stays {life[i]:.0f} min\n{left[i]:.0f}% leave", (xs[i], ys[i]), xytext=(0, -rad[i] * .62 - 5), textcoords="offset points", ha="center", va="top", fontsize=9, color=ink, linespacing=1.35, zorder=4, bbox=dict(fc=bg, ec="none", alpha=.75, pad=1))
+        ax.set_xlim(-.6, max(xs) + .7); ax.set_ylim(-1.75, 1.5); ax.set_yticks([]); ax.set_xticks([]); ax.set_xlabel("Shallow states on the left, deep ones on the right. Depth: how many other states a neighbourhood passes through before it first gets here", color=dim)
         for k, sp in ax.spines.items(): sp.set_visible(k == "bottom"); sp.set_color(grid)
         ax.set_title("Where a neighbourhood of 24 by 24 tiles goes", loc="left", fontsize=16, pad=26); ax.text(0, 1.015, "Circle: share of all time spent in that state. Arrow: where it goes next, thicker is likelier (15% and up). Height means nothing.", transform=ax.transAxes, color=dim, fontsize=10)
         fig.tight_layout(); fig.savefig(a.png, facecolor=bg)
