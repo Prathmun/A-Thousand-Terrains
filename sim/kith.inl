@@ -50,11 +50,11 @@ void tender(int u) {
 	if (!walkOn(a, u, 2.2f, pass)) return; here = id(a.x, a.y); if (a.act != A_PLANT && lulled(a)) return;
 	if (a.act == A_PLANT) {
 		if (here == a.tgt || far(here, a.tgt) <= 1) {
-			int t = a.tgt; bool ok = nodes[a.tun].alive && webGround(C, t); a.act = 0; a.party = 0; if (!ok) return; if (thing[t] == T_TREE || thing[t] == T_CACTUS) thing[t] = T_NONE; int k = addNode(t, a.col); nodes[k].age = 0; float L = 5.6f + 1.6f * C.pol[P_RANGE]; addEdge(k, a.tun);
+			int t = a.tgt; bool ok = nodes[a.tun].alive && webGround(C, t); a.act = 0; a.party = 0; if (!ok) return; if (thing[t] == T_TREE || thing[t] == T_CACTUS) thing[t] = T_NONE; int k = addNode(t, a.col); nodes[k].age = 0; did(DO_GROW, t); float L = 5.6f + 1.6f * C.pol[P_RANGE]; addEdge(k, a.tun);
 			for (size_t j = 1; j < nodes.size(); j++) if (nodes[j].alive && (int)j != k) { float d = hypotf((float)nodes[j].x - nodes[k].x, (float)nodes[j].y - nodes[k].y); if (d < L * 1.35f) addEdge(k, (int)j); } a.wait = 2; return; }
 		int goal = a.tgt; flood4(here, 1500, pass, [&](int j, int) { return j == goal; }); if (seen[goal] != stamp) { a.act = 0; a.party = 0; C.store += P.kith_node_cost * 0.5f; return; } route(a, goal, false); return;
 	}
-	if (a.act == A_SOW) { a.act = 0; if (thing[here] == T_NONE && isGrass(here) && rng.p(0.6f)) { thing[here] = T_BERRY; tage[here] = now; } a.wait = 1.5f; return; }
+	if (a.act == A_SOW) { a.act = 0; if (thing[here] == T_NONE && isGrass(here) && rng.p(0.6f)) { thing[here] = T_BERRY; tage[here] = now; did(DO_TEND, here); } a.wait = 1.5f; return; }
 	bool danger = false; unitsNear(a.x, a.y, 3, [&](int o, float) { if (us[o].k == U_ORC && !us[o].sleep) danger = true; });
 	if (danger && a.top < a.age) {           // a breath of spores, and run for the web
 		a.top = a.age + 14; unitsNear(a.x, a.y, 2.5f, [&](int o, float) { if (us[o].k == U_ORC && rng.p(0.6f)) { us[o].wait = 5; us[o].sleep = 1; } }); }

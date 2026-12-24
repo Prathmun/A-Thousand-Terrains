@@ -68,7 +68,7 @@ bool orcFoeThing(int c, int i) const { if (thing[i] == T_RING) return true; retu
 bool strike(Unit &a, int u) {               // hit whatever enemy is within reach
 	int bu = -1; for (int o = uhead[id(a.x, a.y)]; o >= 0; o = us[o].nxt) if (orcFoeUnit(a, us[o])) bu = o;
 	for (int d = 0; d < 4 && bu < 0; d++) { int j = step(id(a.x, a.y), d); if (j < 0) continue; for (int o = uhead[j]; o >= 0; o = us[o].nxt) if (orcFoeUnit(a, us[o])) bu = o; }
-	int dmg = 2 + (cs[a.col].tier == 3 ? 1 : 0);
+	int dmg = 2 + (cs[a.col].tier == 3 ? 1 : 0) + (hue(id(a.x, a.y)) == 1 ? 1 : 0);
 	if (bu >= 0) { a.wait = 0.65f; a.act = A_FIGHT; a.tgt = id(us[bu].x, us[bu].y); a.face = us[bu].x < a.x; hurt(bu, dmg, a.col); return true; }
 	for (int d = 0; d < 4; d++) { int j = step(id(a.x, a.y), d); if (j >= 0 && orcFoeThing(a.col, j)) { a.wait = 0.65f; a.act = A_FIGHT; a.tgt = j; a.face = j % W < a.x; hitThing(j, dmg, u, a.col); return true; } }
 	return false;
@@ -90,12 +90,12 @@ void orc(int u) {
 	switch (a.act) {                         // arrived: do the job
 		case A_CHOP: if (adj && (thing[t] == T_TREE || thing[t] == T_CACTUS)) { a.face = t % W < a.x; hitThing(t, 2, u, a.col); if (a.k) { a.wait = 0.65f; if (thing[t] != T_TREE && thing[t] != T_CACTUS) a.act = A_NONE; } return; } break;
 		case A_PICK: if (adj && !a.carry && item[t] >= I_LOG && item[t] <= I_FISH) { a.carry = item[t]; item[t] = I_NONE; a.wait = 0.3f; a.act = A_NONE; return; } break;
-		case A_DELIVER: if (adj && a.carry) { if (a.carry == I_LOG) C.store += 1; else { float m = a.carry == I_BOAR ? P.boar_meals : P.rabbit_meals; C.food = std::min(C.food + m * (C.path == 3 ? 1.5f : 1.f), P.boar_meals * 14); } a.carry = 0; a.wait = 0.3f; a.act = A_NONE; return; } break;
-		case A_BUILD: if (adj && thing[t] == T_BUILDING) { Building &b = bs[tcol[t]]; if (b.col == a.col && (!b.built || b.hp < b.mhp)) { if (!b.built) { b.prog += 0.5f; if (b.prog >= P.orc_build_s) { b.built = 1; rezone(a.col); } } else b.hp = std::min(b.mhp, b.hp + 2); a.wait = 0.5f; return; } } break;
-		case A_GLYPH: if (here == t && !mark[t] && !solid(t) && C.store >= 1) {
-			C.store -= 0.6f; mark[t] = (u8)(1 + rng.i(15)); C.works++; C.aux += 1; if (thing[t] == T_BERRY || thing[t] == T_STUMP) thing[t] = T_NONE; smooth[t] = std::min(smooth[t], 0.5f);
-			cutRoots(t, P.glyph_cut * 1.6f, a.col); for (int d = 0; d < 4; d++) { int j = step(t, d); if (j >= 0) { if (roots[j] > 0.3f) cutRoots(j, P.glyph_cut, a.col); if (smooth[j] > 0.5f) smooth[j] = 0.5f; } } a.wait = 1.4f; } break;
-		case A_HUNT: if (same(a.tun, a.tuid)) { Unit &m = us[a.tun]; int mt = id(m.x, m.y); if (far(mt, here) <= 1) { a.face = m.x < a.x; bool fights = m.k == U_BOAR; int before = m.hp; hurt(a.tun, 2, 0); if (fights && before > 2 && rng.p(0.4f)) { hurt(u, 1, 0); if (!a.k) return; } a.wait = 0.6f; return; } } break;
+		case A_DELIVER: if (adj && a.carry) { did(DO_HOME, t); if (a.carry == I_LOG) C.store += 1; else { C.stop[1] += a.carry == I_BOAR ? 1.2f : 0.5f; float m = a.carry == I_BOAR ? P.boar_meals : P.rabbit_meals; C.food = std::min(C.food + m * (C.path == 3 ? 1.5f : 1.f), P.boar_meals * 14); } a.carry = 0; a.wait = 0.3f; a.act = A_NONE; return; } break;
+		case A_BUILD: if (adj && thing[t] == T_BUILDING) { Building &b = bs[tcol[t]]; if (b.col == a.col && (!b.built || b.hp < b.mhp)) { if (!b.built) { b.prog += 0.5f; if (b.prog >= P.orc_build_s) { b.built = 1; rezone(a.col); did(DO_BUILD, t); } } else b.hp = std::min(b.mhp, b.hp + 2); a.wait = 0.5f; return; } } break;
+		case A_GLYPH: if (here == t && mark[t] < 16 && !solid(t) && C.store >= 1) {
+			if (!mark[t]) C.works++; C.store -= 0.6f; mark[t] = (u8)((1 + rng.i(15)) | inkOf(C) << 4); C.aux += 1; did(DO_WRITE, t); if (thing[t] == T_BERRY || thing[t] == T_STUMP) thing[t] = T_NONE; smooth[t] = std::min(smooth[t], 0.5f);
+			cutRoots(t, P.glyph_cut * 1.6f, a.col); if (mark[t] >> 4 != 2) for (int d = 0; d < 4; d++) { int j = step(t, d); if (j >= 0) { if (roots[j] > 0.3f) cutRoots(j, P.glyph_cut, a.col); if (smooth[j] > 0.5f) smooth[j] = 0.5f; } } a.wait = 1.4f; } break;
+		case A_HUNT: if (same(a.tun, a.tuid)) { Unit &m = us[a.tun]; int mt = id(m.x, m.y); if (far(mt, here) <= 1) { a.face = m.x < a.x; bool fights = m.k == U_BOAR; int before = m.hp; hurt(a.tun, 2, 0); if (before <= 2) did(DO_HUNT, mt); if (fights && before > 2 && rng.p(0.4f)) { hurt(u, 1, 0); if (!a.k) return; } a.wait = 0.6f; return; } } break;
 		default: break;
 	}
 	a.act = A_NONE; a.tgt = -1;
@@ -105,7 +105,7 @@ void orc(int u) {
 		if (g >= 0) { route(a, g, false); if (ban && a.plen > 10) a.plen = 10; } else { a.wait = 1; for (int d = 0; d < 4; d++) { int j = step(here, d); if (j >= 0 && (thing[j] == T_TREE || thing[j] == T_CACTUS)) { a.act = A_CHOP; a.tgt = j; break; } } } return;
 	}
 	// One look around: the nearest of each thing worth doing.
-	enum { FOE, SITE, HOME, FIRE, LOGS, MEAT, GAME, TREE, PAGE, HURT, KINDS }; int near[KINDS]; for (int &n : near) n = -1; int gameU = -1; bool hungry = C.food < C.pop * 60.f; float bestPage = 1e9f;
+	enum { FOE, SITE, HOME, FIRE, LOGS, MEAT, GAME, TREE, PAGE, HURT, KINDS }; int near[KINDS]; for (int &n : near) n = -1; int gameU = -1; bool hungry = C.food < C.pop * 60.f; float bestPage = 1e9f; bool lived = std::max({C.stop[0], C.stop[1], C.stop[2]}) > P.rune_ink;
 	const Building *M = C.mainb >= 0 ? &bs[C.mainb] : nullptr;
 	flood4(here, 900, pass, [&](int j, int) {
 		if (!allowed(j)) { if (near[FOE] < 0 && orcFoeThing(a.col, j)) near[FOE] = j; return false; }
@@ -115,8 +115,8 @@ void orc(int u) {
 		else if (th == T_RING) { if (near[FOE] < 0) near[FOE] = j; }
 		else if (th == T_TREE || th == T_CACTUS) { if (near[TREE] < 0) near[TREE] = j; }
 		if (item[j] == I_LOG && near[LOGS] < 0) near[LOGS] = j; if ((item[j] == I_BOAR || item[j] == I_RABBIT) && near[MEAT] < 0) near[MEAT] = j;
-		if (M && !mark[j] && !solid(j) && !wet(j)) {      // the next letter on the page: rows two apart, a gap between words
-			int gx = j % W - M->x + 400, gy = j / W - M->y + 400; if ((gy & 1) == 0 && gx % 6 != 5) { int row = abs(gy - 400) / 2; float s = row * 20.f + ((row & 1) ? gx - 380 : 420 - gx) + rng.f() * 3; if (s < bestPage) { bestPage = s; near[PAGE] = j; } } }
+		if (M && (!mark[j] || (lived && mark[j] < 16)) && !solid(j) && !wet(j)) {      // the next letter on the page: rows two apart, a gap between words
+			int gx = j % W - M->x + 400, gy = j / W - M->y + 400; if ((gy & 1) == 0 && gx % 6 != 5) { int row = abs(gy - 400) / 2; float s = row * 20.f + ((row & 1) ? gx - 380 : 420 - gx) + rng.f() * 3 + (mark[j] ? 30 : 0); if (s < bestPage) { bestPage = s; near[PAGE] = j; } } }
 		return false;
 	});
 	auto go = [&](int k, u8 act) { if (near[k] < 0) return false; a.act = act; a.tgt = near[k]; route(a, near[k], !pass(near[k])); return true; };
@@ -150,7 +150,8 @@ void clanThink(int c) {
 	int huts = 0, flags = 0, sites = 0, suns = 0, camps = 0; bool soaked = false;
 	for (int k : C.blds) { Building &b = bs[k]; if (!b.built) sites++; if (b.kind == B_HUT) huts++; if (b.kind == B_FLAG) flags++; if (b.kind == B_SUN) suns++; if (b.kind == B_CAMP) camps++; }
 	for (size_t j = 0; j < C.blds.size(); j++) { int k = C.blds[j]; Building &b = bs[k]; float w = 0; for (int y = b.y; y < b.y + b.h; y++) for (int x = b.x; x < b.x + b.w; x++) w = std::max(w, flood[id(x, y)]); if (w > 0.35f) { soaked = true; hitBuilding(k, 1.5f, 0); if (!C.alive) return; } }
-	for (int k : C.blds) if (bs[k].kind == B_SUN && bs[k].built) sunBurns(k);
+	for (int k : C.blds) if (bs[k].kind == B_SUN && bs[k].built) { sunBurns(k); if (bs[k].aux > 0) C.stop[2] += 0.03f; }
+	for (float &x : C.stop) x *= 1 - P.rune_forget; if (soaked) C.stop[2] += 0.12f; C.stop[2] += std::min(1.f, C.fxx / 160) * P.rune_shore; if ((int)now % 30 == c % 30) C.fxx = (float)countDisc(mx, my, 13, [&](int i) { return wet(i); });
 	if (C.pop == 0 && C.store < P.orc_cost) return;                       // an empty camp stands until something takes it
 	int cap = 5 + huts * 2 + (C.tier == 3 ? 3 : 0);
 	// Growing up, and the path the surroundings pick.
@@ -162,7 +163,7 @@ void clanThink(int c) {
 	} else if (C.tier == 2 && C.works >= P.orc_t3 && flags >= 3) { C.tier = 3; rezone(c); say(E_TIER, c, mx, my, C.name + " raises the golden banner"); }
 	if (C.tier == 3 && flags >= 2 && C.pop >= 8 && ((C.hungry > 15 && rng.p(P.schism * 4)) || (flags >= 4 && rng.p(P.schism * 0.12f)))) { schismClan(c); return; }
 	if (C.path == 3) C.flag = countDisc(mx, my, 8, [&](int i) { return thing[i] == T_TREE; }) < 14;
-	if (C.pop < cap && C.store >= P.orc_cost && (C.food > C.pop * 25 || C.pop < 3)) { if (birthOrc(c)) C.store -= P.orc_cost; return; }
+	if (C.pop < cap && C.store >= P.orc_cost && (C.food > C.pop * 25 || C.pop < 3)) { if (birthOrc(c)) { C.store -= P.orc_cost * (hue(id(mx, my + 2)) == 3 ? 0.4f : 1.f); C.stop[1] += 0.4f; } return; }
 	if (now >= C.raid && C.banner < 0 && C.pop >= 5 && C.store >= 8) { C.raid = now + P.raid_every_s * rng.r(0.7f, 1.4f) * (C.path == 1 ? 0.5f : 1.f) / std::max(0.3f, C.pol[P_FIGHT]) * (C.hungry > 0 ? 0.6f : 1.f); if (C.tier >= 2 || C.hungry > 0 || C.pol[P_FIGHT] > 1.1f) startRaid(c); }
 	if (sites) return;
 	if (!camps && C.store >= 5) for (int t = 0; t < 20; t++) { int x = mx - 4 + rng.i(10), y = my - 4 + rng.i(11); if (canBuild(c, x, y, 2, 1)) { C.store -= 5; addBuilding(B_CAMP, c, x, y, 2, 1, 80, false); return; } }
@@ -203,7 +204,7 @@ void startRaid(int c) {
 		for (int o = uhead[i]; o >= 0; o = us[o].nxt) { if (us[o].k == U_BOAR || us[o].k == U_RABBIT) s += hungry ? 8 : 1.5f; else if (us[o].k == U_HOLDER) { s += 3; f = true; } }
 		s -= far(i, from) * 0.06f; if (s > bs_) { bs_ = s; best = i; foe = f; } }
 	if (best < 0) return; int st = -1; for (int t = 0; t < 12; t++) { int x = M.x - 1 + rng.i(4), y = M.y - 1 + rng.i(5); if (in(x, y) && walk(id(x, y))) { st = id(x, y); break; } } if (st < 0) return;
-	int u = spawn(U_BANNER, st, c, 20); cs[c].pop--; us[u].food = P.raid_s * (0.7f + 0.3f * C.tier); us[u].tgt = best; C.banner = u; C.store -= 8;
+	int u = spawn(U_BANNER, st, c, 20); cs[c].pop--; us[u].food = P.raid_s * (0.7f + 0.3f * C.tier); us[u].tgt = best; C.banner = u; C.store -= 8; C.stop[0] += 5;
 	int want = std::max(3, (int)(C.pop * (C.path == 1 ? 0.75f : 0.5f))); for (size_t k = 0; k < us.size() && want > 0; k++) if (us[k].k == U_ORC && us[k].col == c && !us[k].carry) { us[k].party = 1; us[k].plen = us[k].ppos = 0; us[k].act = 0; want--; }
 	if (foe) say(E_WAR, c, best % W, best / W, C.name + (hungry ? " marches hungry" : " marches") + " on " + targetName(best));
 }

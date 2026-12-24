@@ -18,6 +18,10 @@ enum BuildKind : u8 { B_MAIN, B_FLAG, B_HUT, B_CAMP, B_SUN };
 enum Land : u8 { L_ABYSS, L_DEEP, L_SHALLOW, L_SAND, L_SMOOTH, L_MEADOW, L_FOREST, L_KINDS };
 enum Policy { P_GATHER, P_GROW, P_FIGHT, P_SACRED, P_RANGE, P_MIX, P_COUNT };
 enum Act : u8 { A_NONE, A_CHOP, A_PICK, A_DELIVER, A_BUILD, A_GLYPH, A_HUNT, A_FIGHT, A_EAT, A_CORAL, A_SETTLE, A_PLANT, A_SOW, A_HOME };
+// What a unit is doing, as the eye should read it. Every people shares this one vocabulary: an
+// icon, a motion and a flash when it is done, all in the action's own colour (draw.h, words.gd).
+enum Do : u8 { DO_IDLE, DO_FIGHT, DO_CHOP, DO_FETCH, DO_HOME, DO_BUILD, DO_WRITE, DO_HUNT, DO_GROW, DO_SMOOTH, DO_DANCE, DO_FLOOD, DO_DEEPEN, DO_SLEEP, DO_MARCH, DO_SEARCH, DO_TEND, DO_DIE, DO_COUNT };
+struct Fx { i16 x = 0, y = 0; u8 k = 0; };
 enum EventKind : u8 { E_BIRTH, E_TIER, E_END, E_WAR, E_SPLIT, E_JOIN, E_WONDER, E_BLIGHT, E_GOD };
 
 struct Unit {
@@ -61,7 +65,9 @@ struct World {
 	std::vector<Colony> cs; std::vector<Event> events; std::vector<Snap> snaps; float snapEvery = 60;
 	std::vector<float> noise, quiet; int NW = 0, NH = 0; u32 nextUid = 1; bool webDirty = true;
 	i32 landCount[L_KINDS] = {}, domCount[C_KINDS] = {}, abyss = 0; u32 changes = 0, spill = 0, births[C_KINDS] = {}, deaths[C_KINDS] = {}, kinds[U_KINDS] = {};
+	std::vector<u8> light;                      // the light of the letters, three bytes a tile: red war, green growth, blue water
 	// scratch, not saved
+	Fx fxq[256]; u32 fxn = 0; std::vector<i32> white;
 	Edt edt; std::vector<float> dist, sand; std::vector<u32> seen; std::vector<u8> par; std::vector<i32> q; u32 stamp = 0; std::vector<i32> hilb, hilbAt;
 
 	// --- small helpers ------------------------------------------------------------------
@@ -82,6 +88,7 @@ struct World {
 	bool solid(int i) const { u8 t = thing[i]; return t == T_TREE || t == T_CACTUS || t == T_BUILDING || t == T_RING; }
 	bool walk(int i) const { return !wet(i) && !solid(i); }
 	bool freeLand(int i) const { return !wet(i) && thing[i] == T_NONE && item[i] == I_NONE; }
+	void did(u8 k, int i) { Fx &f = fxq[fxn++ & 255]; f.k = k; f.x = (i16)(i % W); f.y = (i16)(i / W); }   // for the eye only
 	template <class F> void disc(int x, int y, float r, F f) { int R = (int)ceilf(r); for (int dy = -R; dy <= R; dy++) for (int dx = -R; dx <= R; dx++) if (dx * dx + dy * dy <= r * r && in(x + dx, y + dy)) f(id(x + dx, y + dy), sqrtf((float)(dx * dx + dy * dy))); }
 	template <class F> int countDisc(int x, int y, float r, F f) { int n = 0; disc(x, y, r, [&](int i, float) { if (f(i)) n++; }); return n; }
 	template <class F> void unitsNear(int x, int y, float r, F f) { disc(x, y, r, [&](int i, float d) { for (int u = uhead[i]; u >= 0;) { int nx = us[u].nxt; f(u, d); u = nx; } }); }
@@ -146,15 +153,15 @@ struct World {
 			case U_BOAR: drop(I_BOAR, i); break; case U_RABBIT: drop(I_RABBIT, i); break; case U_FISH: drop(I_FISH, i); break;
 			case U_CRAB: drop(I_CRAB, i); break; case U_HULK: drop(I_HULK, i); if (!wet(i)) say(E_WONDER, a.col, a.x, a.y, "A great crab of " + cs[a.col].name + " lies down and dies"); break;
 			case U_HOLDER: if (a.val > 0) drop(I_SPARK, i, a.val); break;
-			case U_DREAMER: dreamerDies(u); break;
+			case U_DREAMER: if (a.party && a.tun > 0 && cs[a.tun].banner == u) cs[a.tun].banner = -1; dreamerDies(u); break;
 			case U_BANNER: if (a.col) cs[a.col].banner = -1; break; default: break;
 		}
-		if (byCol) cs[byCol].kills++;
+		if (byCol) { cs[byCol].kills++; if (cs[byCol].kind == C_ORC) cs[byCol].stop[0] += 3; } did(DO_DIE, i);
 		remove(u);
 	}
 	void hurt(int u, int dmg, int byCol) {
-		Unit &a = us[u]; if (!a.k || dmg <= 0) return; a.hp -= dmg; a.hit = 0.25f; if (a.k == U_DREAMER) a.val = std::min(P.dream_anger_max, a.val + 2);
-		if (a.col) cs[a.col].alarm = 12; if (a.hp <= 0) kill(u, byCol);
+		Unit &a = us[u]; if (!a.k || dmg <= 0) return; a.hp -= dmg; a.hit = 0.25f; if (a.k == U_DREAMER) rouse(a, 2);
+		if (a.col) { Colony &C = cs[a.col]; C.alarm = 12; if (C.kind == C_ORC && byCol) C.stop[0] += 0.4f; if (C.kind == C_VESSEL && byCol && cs[byCol].kind == C_VESSEL) C.debt = (float)byCol; } if (a.hp <= 0) kill(u, byCol);
 	}
 
 	// --- paths --------------------------------------------------------------------------
@@ -209,20 +216,22 @@ struct World {
 
 	void hitThing(int i, int dmg, int byU, int byCol) {
 		switch (thing[i]) {
-			case T_TREE: { int before = (thp[i] + 2) / 3; thp[i] -= (i16)std::max(1, dmg - 1); int after = std::max(0, (thp[i] + 2) / 3); for (int k = after; k < before; k++) drop(I_LOG, i); if (thp[i] <= 0) { thing[i] = T_STUMP; tage[i] = now; by(i, byCol); } break; }
+			case T_TREE: { int before = (thp[i] + 2) / 3; thp[i] -= (i16)std::max(1, dmg - 1); int after = std::max(0, (thp[i] + 2) / 3); for (int k = after; k < before; k++) drop(I_LOG, i); if (thp[i] <= 0) { thing[i] = T_STUMP; tage[i] = now; by(i, byCol); did(DO_CHOP, i); } break; }
 			case T_CACTUS: thp[i] -= (i16)dmg; if (byU >= 0) hurt(byU, 1, 0); if (thp[i] <= 0) { thing[i] = T_NONE; if (byCol && cs[byCol].kind == C_ORC) drop(I_LOG, i); by(i, byCol); } break;
 			case T_BUILDING: hitBuilding(tcol[i], (float)std::max(0, dmg - 1), byCol); break;
 			case T_RING: { Node &n = nodes[tcol[i]]; n.hp -= dmg; n.hit = 0.4f; cs[n.col].alarm = 15; if (byU >= 0 && us[byU].k == U_ORC && rng.p(0.12f)) { us[byU].wait = 4; us[byU].sleep = 1; } if (n.hp <= 0) { if (byCol) cs[byCol].kills++; killNode(tcol[i], "was broken"); } break; }
-			case T_CORAL: thp[i] -= (i16)dmg; if (byU >= 0 && rng.p(0.35f)) hurt(byU, 1, 0); if (thp[i] <= 0) { thing[i] = T_NONE; } break;
+			case T_CORAL: thp[i] -= (i16)dmg; if (byCol && byCol != tcol[i] && cs[byCol].kind == C_VESSEL) { cs[tcol[i]].alarm = 12; cs[tcol[i]].debt = (float)byCol; } if (byU >= 0 && rng.p(0.35f)) hurt(byU, 1, 0); if (thp[i] <= 0) { thing[i] = T_NONE; } break;
 			case T_BERRY: case T_WEED: case T_LANTERN: thing[i] = T_NONE; break;
 			default: break;
 		}
 	}
 	int mainTile(const Colony &c) const { const Building &b = bs[c.mainb]; return id(b.x, b.y); }
 
+#include "runes.inl"
 #include "orcs.inl"
 #include "orbs.inl"
 #include "waters.inl"
 #include "kith.inl"
 #include "ground.inl"
+#include "doing.inl"
 };

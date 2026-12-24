@@ -51,7 +51,7 @@ void holder(int u) {
 	}
 	if (a.act == 2) {                        // tasks: slam what stands beside it, or smooth
 		int t = -1; for (int yy = -1; yy <= 1; yy++) for (int xx = -1; xx <= 1; xx++) if (in(a.x + xx, a.y + yy)) { int i = id(a.x + xx, a.y + yy); bool h; if ((t < 0 || thing[t] == T_TREE) && holderHates(i, h)) t = i; }
-		if (t >= 0) { slam(u, t, 2); if (!a.k) return; } else if (a.val >= 1) { a.val -= 1; smoothAt(a.fx, a.fy, 1.6f, P.orb_smooth * C.pol[P_SACRED], P.orb_dry, a.col); cs[a.col].works++; }
+		if (t >= 0) { slam(u, t, 2); if (!a.k) return; } else if (a.val >= 1) { a.val -= 1; smoothAt(a.fx, a.fy, 1.6f, P.orb_smooth * C.pol[P_SACRED], P.orb_dry, a.col); cs[a.col].works++; did(DO_SMOOTH, id(a.x, a.y)); }
 		if (--a.carry > 0) { a.wait = 0.6f; return; } a.act = 3; a.food = 0; return;
 	}
 	// home, floating straight back; water that isn't still is gone around by drifting

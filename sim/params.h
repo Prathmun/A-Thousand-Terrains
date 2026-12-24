@@ -49,6 +49,17 @@ X(raid_every_s,     240,     "seconds between a clan's raids") \
 X(raid_s,           110,     "seconds a raiding banner stays out") \
 X(schism,           0.0025f, "chance per second a hungry golden clan breaks in two") \
 X(sun_dry,          0.0030f, "moisture a sun symbol burns off per second") \
+/* --- rune light --- */ \
+X(rune_ink,         3,       "how much a clan must have lived through (war, growth or water) before its letters glow") \
+X(rune_forget,      0.0035f, "share of a clan's memory of war, growth and water that fades per second") \
+X(rune_shore,       0.07f,   "how fast a clan on a shore gathers memories of water") \
+X(rune_fade,        0.0012f, "chance per second a glowing letter goes dark (much less on held land)") \
+X(rune_lit,         95,      "light at which a colour counts as lit on a tile (one letter gives 90 on its own tile)") \
+X(rune_grow,        0.0030f, "roots green light gives back per second (cyan gives twice as much)") \
+X(rune_water,       0.012f,  "depth and flooding blue light pushes back per second") \
+X(rune_burn,        0.35f,   "chance per second magenta light burns whatever is not an orc") \
+X(rune_word,        6,       "tiles of white light a golden clan needs to speak the whole Word") \
+X(rune_reach,       13,      "tiles the whole Word rewrites around it") \
 /* --- orbholders --- */ \
 X(orb_patch,        420,     "connected empty sand tiles that call an orb") \
 X(orb_spawn,        0.05f,   "chance per check that such a patch does call one") \
@@ -72,16 +83,23 @@ X(crab_call,        6,       "fish corpses within 9 tiles that call the Vessels"
 X(crab_digest_s,    55,      "seconds between a crab's meals") \
 X(crab_starve_s,    600,     "seconds without a meal that kill a crab") \
 X(coral_per_fish,   2,       "pieces of coral built from one fish") \
-X(crab_per_coral,   9,       "pieces of coral that keep one crab") \
+X(crab_per_coral,   12,      "pieces of coral that keep one crab") \
 X(coral_wet,        0.0007f, "how fast old coral floods the land it touches (1 = a tile per second)") \
 X(coral_rise,       0.0015f,  "how fast coral raises deep water beside it") \
 X(coral_crumble,    0.0030f, "chance per second untended coral crumbles") \
+X(coral_old_s,      700,     "age at which coral crowded by other coral starts to fill with sand") \
+X(coral_islet,      0.0030f, "chance per second such coral becomes land") \
 X(reef_weed,        0.010f,  "extra seaweed per coral per second") \
 X(reef_fish,        0.0022f, "extra fish per coral per second") \
 X(crab_molt_coral,  55,      "coral per great crab that can molt") \
 X(crab_molt_s,      420,     "age at which a crab can molt") \
 X(crab_molt_rate,   0.0016f, "chance per second a ripe reef molts a great crab") \
 X(reef_divide,      130,     "coral at which a reef divides in two") \
+X(reef_war_s,       700,     "seconds between a folded reef's wars on its hostile kin") \
+X(fold_catch,       0.60f,   "share of its health at which a Dreamer can be folded in by a folded reef's crabs") \
+X(fold_strain,      0.035f,  "chance per second a sleeper cracks one piece of the fold that holds it") \
+X(fold_slip_s,      40,      "seconds a fold can gape before the sleeper is loose") \
+X(fold_dream,       0.30f,   "coral per second a held Dreamer's sleep gives the reef") \
 /* --- dreamers --- */ \
 X(noise_fish,       0.012f,  "noise a fish makes in deep water per second") \
 X(noise_crab,       0.050f,  "noise a crab makes in deep water per second") \
@@ -89,13 +107,17 @@ X(noise_coral,      0.012f,  "noise a piece of coral beside deep water makes per
 X(noise_orb,        0.20f,   "noise an orbholder makes crossing the abyss per second") \
 X(noise_fade,       0.012f,  "share of the noise that fades per second") \
 X(deep_swallow,     4,       "how much faster noise dies over open abyss than over a shore") \
-X(noise_wake,       22,      "noise that wakes a Dreamer") \
-X(dream_hp,         130,      "a young Dreamer's health") \
-X(dream_deepen,     0.55f,   "depth added at a Dreamer's centre per second of anger spent") \
+X(noise_wake,       50,      "noise that wakes a Dreamer") \
+X(dream_hp,         170,      "a young Dreamer's health") \
+X(dream_wrath,      70,      "anger a Dreamer wakes with (x1 young, x1.4 old, x1.8 vast)") \
+X(dream_bed,        8,       "tiles of water that close into abyss where a Dreamer sinks to sleep (plus 3 for each age)") \
+X(dream_spend,      0.35f,   "anger a Dreamer spends per second while it deepens") \
+X(dream_tire_s,     200,     "seconds awake after which killing no longer feeds a Dreamer's anger") \
+X(dream_deepen,     1.0f,    "depth added at a Dreamer's centre per second of anger spent") \
 X(dream_drown,      0.055f,  "how readily a Dreamer drowns land, next to deepening water") \
 X(dream_anger_max,  90,      "a Dreamer's anger cap") \
-X(dream_hush,       22,      "how deaf the deep goes after a Dreamer sleeps, per tier") \
-X(dream_unhush,     0.0016f, "share of that deafness that fades per second") \
+X(dream_hush,       90,      "how deaf the deep goes after a Dreamer sleeps, per tier") \
+X(dream_unhush,     0.0005f, "share of that deafness that fades per second") \
 X(dream_fall_s,     1500,    "seconds of perfect stillness before a sleeper may die dreaming") \
 X(lantern_s,        900,     "seconds of stillness before lantern beds take root in the abyss") \
 X(lantern_rate,     0.0009f, "chance per second a still abyss tile grows a lantern") \
