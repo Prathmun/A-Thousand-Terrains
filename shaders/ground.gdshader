@@ -41,7 +41,7 @@ void fragment() {
 			float k = clamp((sm - 0.55) * 2.6, 0.0, 1.0); vec3 pol = vec3(0.604, 0.604, 0.62); float sh = sin((px.x + px.y * 0.8) * 0.045 + n1 * 5.0 + t * 0.25); if (sh > 0.90) pol += 0.10; else if (sh > 0.80) pol += 0.05; if ((P.x % 24 == 0 || P.y % 24 == 0) && r0 > 0.8) pol -= 0.03; if (sm > 0.97) pol += vec3(0.02, 0.02, 0.06); if (k > by) col = pol; }
 		if (b.g > 0.02 && vn(px * 0.30) < b.g * 1.05) col = mix(vec3(0.271, 0.514, 0.722), col, 0.25);
 		else if (is_wet(q + vec2(0.0, -1.6)) || is_wet(q + vec2(1.6, 0.0)) || is_wet(q + vec2(-1.6, 0.0))) col *= 0.80;
-		int m = int(b.r * 255.0 + 0.5); if (m > 0) { ivec2 g = (P & 7) - ivec2(2, 1); col = mix(col, vec3(0.50, 0.36, 0.25), 0.30); if (g.x >= 0 && g.x < 3 && g.y >= 0 && g.y < 5 && ((glyphs[(m - 1) % 15] >> (g.y * 3 + g.x)) & 1) == 1) col = kind == 1 ? mix(vec3(0.13, 0.08, 0.07), c.rgb, 0.20) : vec3(0.25, 0.17, 0.13); }
+		int m = int(b.r * 255.0 + 0.5); if (m > 0) { ivec2 g = ivec2(P.x & 7, P.y & 7) - ivec2(2, 1); col = mix(col, vec3(0.50, 0.36, 0.25), 0.30); if (g.x >= 0 && g.x < 3 && g.y >= 0 && g.y < 5 && ((glyphs[(m - 1) % 15] >> (g.y * 3 + g.x)) & 1) == 1) col = kind == 1 ? mix(vec3(0.13, 0.08, 0.07), c.rgb, 0.20) : vec3(0.25, 0.17, 0.13); }
 		if ((flags & 1) == 1) { float tw = h(P + 300); if (tw > 0.988) col = tw > 0.9965 ? vec3(1.0, 0.18, 0.53) : tw > 0.993 ? vec3(1.0, 0.54, 0.12) : vec3(1.0, 0.91, 0.63); else col = mix(col, vec3(0.62, 0.66, 0.24), 0.10); }
 	}
 	int age = int(texelFetch(b_tex, J, 0).b * 255.0 + 0.5);

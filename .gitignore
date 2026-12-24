@@ -20,3 +20,4 @@ lab_out/
 bin/lab_asan*
 bin/*.pdb
 bin/*.dll~*
+bin/~*

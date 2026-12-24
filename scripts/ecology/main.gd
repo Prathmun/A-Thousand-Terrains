@@ -39,7 +39,7 @@ func layer(path: String) -> ColorRect:
 
 func many(path: String) -> MultiMeshInstance2D:
 	var q := ArrayMesh.new(); var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]); a[Mesh.ARRAY_TEX_UV] = a[Mesh.ARRAY_VERTEX]; a[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3]); q.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_2D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = q
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_2D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = q; mm.custom_aabb = AABB(Vector3(-400, -400, -1), Vector3(2400, 2400, 2))
 	var n := MultiMeshInstance2D.new(); n.multimesh = mm; n.texture = load("res://art/atlas.png"); var m := ShaderMaterial.new(); m.shader = load(path); n.material = m; n.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; world.add_child(n); return n
 
 func tune() -> void:                         # tuning.txt beside the game changes any number the world runs on
@@ -73,7 +73,11 @@ func update_ground() -> void:
 # The fifteen letters, five rows of three.
 var GLYPHS: PackedInt32Array = letters()
 static func letters() -> PackedInt32Array:
-	var o := PackedInt32Array(); for g in ["#.####.#..#..#.", "###..#.#.#..###", ".#.#.##.#####..", "#..##.#.#.##..#", "####..##...###.", "#.#.#..#.#.##.#", ".###..#.##...##", "#.##.####..#..#", ".#.###.#.#.##.#", "##...#.#...###.", "#..#.#####.#..#", "####.#..#.#.#..", ".#..#.####.####", "#.###.#..##.#.#", "..#.###.###.#.."]: var v := 0; for i in 15: v |= (1 << i) if g[i] == "#" else 0; o.append(v)
+	var o := PackedInt32Array()
+	for g in ["#.####.#..#..#.", "###..#.#.#..###", ".#.#.##.#####..", "#..##.#.#.##..#", "####..##...###.", "#.#.#..#.#.##.#", ".###..#.##...##", "#.##.####..#..#", ".#.###.#.#.##.#", "##...#.#...###.", "#..#.#####.#..#", "####.#..#.#.#..", ".#..#.####.####", "#.###.#..##.#.#", "..#.###.###.#.."]:
+		var v := 0
+		for i in 15: v |= (1 << i) if g[i] == "#" else 0
+		o.append(v)
 	return o
 
 func fill(n: MultiMeshInstance2D, b: PackedByteArray) -> void:
@@ -119,7 +123,9 @@ func draw_ring() -> void:
 		if hud.focus_at != Vector2i(-1, -1): ring.draw_rect(Rect2(Vector2(hud.focus_at) * 8 - Vector2(1, 1), Vector2(10, 10)), Color("e8e6ff"), false, 1.0)
 		return
 	ring.draw_arc(Vector2(tile_at(mouse_world())) * 8 + Vector2(4, 4), maxf(brush_r, 0.7) * 8, 0, TAU, 40, Color("ffe03a"), 1.0)
-func set_speed(i: int) -> void: speed_i = clampi(i, 0, SPEEDS.size() - 1); if speed_i > 0: last_speed = speed_i; hud.refresh(true)
+func set_speed(i: int) -> void:
+	speed_i = clampi(i, 0, SPEEDS.size() - 1); hud.refresh(true)
+	if speed_i > 0: last_speed = speed_i
 func set_zoom(i: int, at: Vector2) -> void:
 	i = clampi(i, 0, ZOOMS.size() - 1); if i == zoom_i: return
 	var before := (at - get_viewport_rect().size / 2) / zoom() + cam; zoom_i = i; cam = before - (at - get_viewport_rect().size / 2) / zoom(); cam_to = cam
@@ -129,7 +135,10 @@ func show_past(i: int) -> void:              # -1 is now
 	if i < 0: return
 	var im := Image.create_from_data(size, size, false, Image.FORMAT_R8, sim.buf("snap %d" % i)); past_tex = ImageTexture.create_from_image(im); var m: ShaderMaterial = past_view.material; m.set_shader_parameter("snap", past_tex)
 	m.set_shader_parameter("land", colours(EcoWords.LAND_RGB)); m.set_shader_parameter("who", colours(EcoWords.KIND_RGB))
-static func colours(a: Array) -> PackedVector3Array: var o := PackedVector3Array(); for i in 8: var c: Color = a[mini(i, a.size() - 1)]; o.append(Vector3(c.r, c.g, c.b)); 	return o
+static func colours(a: Array) -> PackedVector3Array:
+	var o := PackedVector3Array()
+	for i in 8: var c: Color = a[mini(i, a.size() - 1)]; o.append(Vector3(c.r, c.g, c.b))
+	return o
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton:
@@ -166,7 +175,11 @@ func run_test() -> void:                     # -- --seed=3 --minutes=60 --shot=o
 	speed_i = 0; hud.first = false; var until := float(test.get("minutes", "0")) * 60
 	while float(sim.cmd("time")) < until: sim.cmd("run 60 200"); await get_tree().process_frame
 	if test.has("find"):
-		for c in JSON.parse_string(sim.cmd("colonies")): if int(c.kind) == int(test.find) and int(c.tier) >= int(test.get("tier", "1")): cam = Vector2(c.x, c.y) * 8; cam_to = cam; if test.has("card"): hud.show_colony(int(c.id)); break
+		var best := {}
+		for c in JSON.parse_string(sim.cmd("colonies")): if int(c.kind) == int(test.find) and (best.is_empty() or c.area > best.area): best = c
+		if not best.is_empty():
+			cam = Vector2(best.x, best.y) * 8; cam_to = cam
+			if test.has("card"): hud.show_colony(int(best.id))
 	peoples = test.has("peoples"); speed_i = 1; hud.refresh(true)
 	if test.has("inspect"): var q: PackedStringArray = str(test.inspect).split(","); hud.inspect(Vector2i(int(q[0]), int(q[1])))
 	if test.has("nohud"): hud.toggle()
