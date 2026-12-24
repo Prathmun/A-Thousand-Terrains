@@ -15,3 +15,6 @@ Quotes are his words.
    readily. The vessels don't seem to have much of a chance." The eight 24-hour test worlds agree:
    about 10 wakings per hour of world time, one awake about half the time, and Vessels down to
    1-6% of the map over the last five hours in every world, after peaks of 10-59%.
+4. **Vessels should be able to reach their apex.** "I want them to at least be able to reach their
+   apex, but it's fine if it's rare."
+5. **Dreamers as events.** "I agree dreamers should be an event, not a constant presence."
