@@ -18,3 +18,8 @@ Quotes are his words.
 4. **Vessels should be able to reach their apex.** "I want them to at least be able to reach their
    apex, but it's fine if it's rare."
 5. **Dreamers as events.** "I agree dreamers should be an event, not a constant presence."
+6. **Fish gathering.** "The fish all gathering in one spot looks unnatural." Likely cause: in
+   `fish()` in `sim/waters.inl`, a hungry fish that senses no seaweed heads for the nearest deeper
+   water, so they all run down the same slope and starve in the same pocket.
+7. **The Vessel apex needs a fall.** On an empire folding its coral around a Dreamer: "That sounds
+   interesting. There still needs to be a way for them to fall from their apex occasionally".
