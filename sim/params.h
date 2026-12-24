@@ -104,6 +104,7 @@ X(dream_rival,      22,      "tiles at which one waking Dreamer senses another; 
 X(dream_lull,       900,     "abyss tiles at which the great stillness starts to lull the shore") \
 /* --- kith --- */ \
 X(kith_stumps,      5,       "stumps and corpses within 5 tiles that raise a ring") \
+X(kith_warren,      0.6f,    "how much a rabbit's bones or a berry bush counts toward raising a ring on fallow meadow (a stump is 1)") \
 X(kith_node_cost,   6,       "sap for a new ring") \
 X(kith_cost,        6,       "sap for a new tender") \
 X(kith_sap,         0.0028f, "sap a ring draws per second from each meadow tile around it") \

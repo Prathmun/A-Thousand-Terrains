@@ -15,7 +15,7 @@ func click(at: Vector2, b := MOUSE_BUTTON_LEFT) -> void: await mouse(at, b, true
 func _initialize() -> void:
 	var g = load("res://ecology.tscn").instantiate(); root.add_child(g); await frames(10); var h = g.hud; h.close_cards()
 	await key(KEY_EQUAL); check("+ speeds up", g.speed_i == 2); await key(KEY_SPACE); check("space pauses", g.speed_i == 0); var t0 = float(g.sim.cmd("time")); await frames(20); check("paused world stands still", float(g.sim.cmd("time")) == t0); await key(KEY_SPACE); check("space resumes at the same speed", g.speed_i == 2)
-	g.set_speed(5); await frames(90); check("max speed runs over 60x (got %.0fx)" % g.real_speed, g.real_speed > 60); g.set_speed(0)
+	g.set_speed(5); await frames(90); check("frames stay smooth at max (%d fps)" % int(Engine.get_frames_per_second()), Engine.get_frames_per_second() >= 25); check("max speed runs over 60x (got %.0fx)" % g.real_speed, g.real_speed > 60); g.set_speed(0)
 	while float(g.sim.cmd("time")) < 1500: g.sim.cmd("run 20 200")
 	var c: Vector2 = root.get_visible_rect().size / 2; await click(c); check("a click opens a tile card", h.card.visible and h.focus_at != Vector2i(-1, -1)); h.close_cards()
 	var z = g.zoom_i; await click(c, MOUSE_BUTTON_WHEEL_UP); check("the wheel zooms", g.zoom_i == z + 1); var c0: Vector2 = g.cam; await mouse(c, MOUSE_BUTTON_LEFT, true)

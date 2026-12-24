@@ -22,7 +22,7 @@ void rabbit(int u) {
 
 void updateTile(int i) {                     // once a second for every tile
 	int x = i % W, y = i / W; u8 t = thing[i]; float r = rng.f();
-	if (item[i]) { iage[i] += 1; float life = item[i] == I_HULK || item[i] == I_DREAMER ? P.corpse_s * 4 : item[i] == I_LOG ? 240 : item[i] == I_BOAR ? 90 : P.corpse_s; if (iage[i] > life) { if (wet(i) && item[i] == I_FISH && depth[i] > 1.4f) { raise(i, P.silt, 0, 1); for (int d = 0; d < 4; d++) { int j = step(i, d); if (j >= 0 && wet(j) && depth[j] > 1.4f) raise(j, P.silt * 0.4f, 0, 1); } } item[i] = I_NONE; } }
+	if (item[i]) { iage[i] += 1; float life = item[i] == I_HULK || item[i] == I_DREAMER ? P.corpse_s * 4 : item[i] == I_LOG ? 240 : item[i] == I_BOAR ? 90 : P.corpse_s; if (iage[i] > life) { if (wet(i) && item[i] == I_FISH && depth[i] > 1.4f) { raise(i, P.silt, 0, 1); for (int d = 0; d < 4; d++) { int j = step(i, d); if (j >= 0 && wet(j) && depth[j] > 1.4f) raise(j, P.silt * 0.4f, 0, 1); } } if (item[i] == I_RABBIT) tryRing(i, true); item[i] = I_NONE; } }
 	if (wet(i)) {
 		if (t == T_CORAL) { reefTile(i); return; }
 		if (t == T_WEED && depth[i] < 3.9f) { int j = step(i, rng.i(4)); if (j >= 0 && depth[j] >= 3.5f && rng.p(P.kelp_wall * 10)) raise(j, 0.35f, 0, 2.6f); }   // kelp holds what sinks

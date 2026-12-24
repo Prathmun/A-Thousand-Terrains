@@ -24,10 +24,10 @@ void killNode(int k, const char *) {
 	for (size_t e = 0; e < edges.size();) if (edges[e].a == k || edges[e].b == k) { edges[e] = edges.back(); edges.pop_back(); } else e++; webDirty = true;
 }
 int raiseWeb(int i, int parent) { int c = found(C_KITH, i % W, i / W, parent); cs[c].store = P.kith_node_cost * 2.2f; addNode(i, c); for (int k = 0; k < 2; k++) spawn(U_TENDER, i, c, 4); return c; }
-void tryRing(int i) {                        // called when a stump finishes rotting
-	if (wet(i) || solid(i) || roots[i] < 0.12f) return; int x = i % W, y = i / W; int n = 0; disc(x, y, 5, [&](int j, float) { if (thing[j] == T_STUMP) n++; if (!wet(j) && (item[j] == I_ORC || item[j] == I_HULK)) n += item[j] == I_HULK ? 6 : 2; }); if (n < P.kith_stumps) return;
+void tryRing(int i, bool warren = false) {   // called when a stump, or a rabbit on fallow meadow, finishes rotting
+	if (wet(i) || solid(i) || roots[i] < 0.12f) return; int x = i % W, y = i / W; float n = 0; disc(x, y, 5, [&](int j, float) { if (thing[j] == T_STUMP) n++; if (warren && (item[j] == I_RABBIT || thing[j] == T_BERRY)) n += P.kith_warren; if (!wet(j) && (item[j] == I_ORC || item[j] == I_HULK)) n += item[j] == I_HULK ? 6 : 2; }); if (n < P.kith_stumps) return;
 	bool taken = countUnits(x, y, 5, U_ORC) > 0; disc(x, y, 9, [&](int j, float) { if (thing[j] == T_RING) taken = true; }); if (taken) return; disc(x, y, 3, [&](int j, float) { if (thing[j] == T_BUILDING) taken = true; }); if (taken) return;
-	disc(x, y, 3, [&](int j, float) { if (thing[j] == T_STUMP) thing[j] = T_NONE; }); int c = raiseWeb(i, 0); say(E_BIRTH, c, x, y, "Among the stumps, " + cs[c].name + " puts out its first thread");
+	disc(x, y, 3, [&](int j, float) { if (thing[j] == T_STUMP) thing[j] = T_NONE; }); int c = raiseWeb(i, 0); say(E_BIRTH, c, x, y, (warren ? "In a meadow left to the rabbits, " : "Among the stumps, ") + cs[c].name + " puts out its first thread");
 }
 bool webGround(const Colony &C, int i) const { if (thing[i] == T_BUILDING || thing[i] == T_RING || smooth[i] > 0.9f) return false; if (wet(i)) return C.path == 3 && depth[i] < 1.4f; return roots[i] > 0.1f || moist[i] > 0.12f || C.path == 2; }
 void extendWeb(int c) {

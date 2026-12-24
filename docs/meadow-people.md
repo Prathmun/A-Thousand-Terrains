@@ -12,7 +12,8 @@ always reaching for the third point that closes one. Inside a closed web roots c
 the moisture could feed them, so meadow thickens into forest and sand turns to meadow.
 
 **Where they come from.** What others leave behind. Five or more rotting stumps or corpses close
-together put out a first thread. So the harder orcs cut, the more Kith there are.
+together put out a first thread. So the harder orcs cut, the more Kith there are. A meadow nobody
+has used for long enough does it too: rabbits breed on the berries, starve, and their bones count.
 
 **A web is a colony.** That is the literal rule. Cut a web in two and there are two peoples. Let two
 webs touch and they are one. No other faction can be split or joined by an edit of the ground.
