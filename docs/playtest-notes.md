@@ -27,10 +27,12 @@ Quotes are his words.
    inside unbroken coral; if the reef divides and the ring is cut, the Dreamer wakes inside it.
    Added by him: "Perhaps the capture folds require tending so a war elsewhere could precipitate
    them losing control."
-
-## Ideas, not requests
-
-- **Runes that mean something.** "No changes on the runes yet". "I guess runes meaning something
-  might be something interesting to explore mechanically. Visually they could glow in different
-  colors and combine based on light blending rules. The mechanics of the runes could be themed to
-  their color. Just an idea."
+9. **Rune light magic, for the next build.** First offered as an idea: "I guess runes meaning
+   something might be something interesting to explore mechanically. Visually they could glow in
+   different colors and combine based on light blending rules. The mechanics of the runes could be
+   themed to their color." Then: "Okay, you've convinced me, the rune light magic is now a request
+   for our next build lol". The sketch that convinced him: red for war, green for growth, blue for
+   water; overlapping light blends (red and green make yellow, red and blue magenta, green and blue
+   cyan, all three white, rare and powerful, maybe the orcs' apex); a clan's colours come from what
+   it has lived through; overlapping pages of two clans make a colour neither meant. The glow must
+   look different from team colours.
