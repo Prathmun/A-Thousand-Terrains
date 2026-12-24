@@ -13,12 +13,18 @@ for i, k in enumerate(K):
     for s in S:
         o = own[s][len(own[s]) // 8:, i]; present += o.max() > .02
         if o.max() > .02: swing.append((o.max() - o.min()) / o.max()); 
-    falls = 0
+    falls = again = 0
     for s in S:                            # full swings: up past 60% of its best, down below 30% of it
         o = own[s][:, i]; up = False
         for v in o:
             if v > .6 * o.max(): up = True
             elif up and v < .3 * o.max(): falls += 1; up = False
+        low = False; lim = o.max()
+        for v in np.convolve(o, np.ones(20) / 20, 'valid'):   # and big again: back over half its best after sinking under 30% of it
+            if v > .5 * lim:
+                if low == 'sunk': again += 1
+                low = 'been'
+            elif low == 'been' and v < .3 * lim: low = 'sunk'
     gone = back = 0                        # wiped off the whole map for 10 minutes or more; and later holding ground again
     for s in S:
         n = 0; c = own[s][30:, i]
@@ -26,7 +32,7 @@ for i, k in enumerate(K):
             if v < 1e-4: n += 1
             else: back += n >= 10; gone += n >= 10; n = 0
         gone += n >= 10
-    print(f"   {ok(len(dead) > .7 * len(big) and np.median(swing) > .5)}  {k:7s} matters in {present}/{len(S)} worlds; {len(big)} grew up, {len(dead)} of those fell; share swings by {100*np.median(swing):.0f}% of its peak; {falls} full collapses; wiped out {gone} times, came back {back}")
+    print(f"   {ok(len(dead) > .7 * len(big) and np.median(swing) > .5)}  {k:7s} matters in {present}/{len(S)} worlds; {len(big)} grew up, {len(dead)} of those fell; share swings by {100*np.median(swing):.0f}% of its peak; {falls} full collapses, {again} times big again after one; wiped out {gone} times, came back {back}")
 print("\n2. Spillover between regions"); sp = [R[s][-1]["spill"] / R[s][-1]["changes"] for s in S]; print(f"   {ok(min(sp) > .05)}  {100*np.mean(sp):.0f}% of ground changes (worst world {100*min(sp):.0f}%) were made more than 24 tiles from the home of whoever made them")
 kids = sum(1 for s in S for c in C[s] if int(c["parent"]) and int(c["tier"]) >= 2); print(f"   {ok(kids > len(S))}  {kids} grown peoples were born out of another people somewhere else")
 print("\n3. The map never settles")

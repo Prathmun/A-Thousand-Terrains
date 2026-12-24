@@ -8,7 +8,7 @@ var sim: RefCounted
 var size := 192
 var cam := Vector2(768, 768); var cam_to := Vector2(768, 768); var zoom_i := 3; var speed_i := 1; var last_speed := 1
 var clock := 0.0; var ground_wait := 0.0; var save_wait := 120.0; var real_speed := 0.0; var ran := 0; var ran_since := 0.0
-var brush := ""; var brush_r := 3.0; var brush_wait := 0.0; var peoples := false; var wander := false; var wander_wait := 0.0; var wander_seen := -1.0
+var brush := ""; var brush_r := 3.0; var brush_wait := 0.0; var peoples := false; var deeds := true; var wander := false; var wander_wait := 0.0; var wander_seen := -1.0
 var drag := false; var drag_from := Vector2.ZERO; var dragged := false; var past := -1
 var ground: ColorRect; var past_view: ColorRect; var sprites: MultiMeshInstance2D; var glow: MultiMeshInstance2D; var world: Node2D; var hud: Node; var ring: Node2D
 var tex: Array[ImageTexture] = []; var past_tex: ImageTexture; var test := {}
@@ -28,11 +28,16 @@ func _ready() -> void:
 	sprites = many("res://shaders/sprites.gdshader"); glow = many("res://shaders/glow.gdshader"); ring = Node2D.new(); ring.draw.connect(draw_ring); world.add_child(ring); past_view = layer("res://shaders/past.gdshader"); past_view.visible = false
 	hud = preload("res://scripts/ecology/hud.gd").new(); hud.game = self; add_child(hud)
 	if test.has("seed"): new_world(int(test.seed))
-	elif FileAccess.file_exists(SAVE) and sim.cmd("load " + ProjectSettings.globalize_path(SAVE)) == "ok": opened(); hud.toast("The world as you left it, %s old" % EcoWords.span(float(sim.cmd("time"))))
+	elif FileAccess.file_exists(SAVE) and keep_old() and sim.cmd("load " + ProjectSettings.globalize_path(SAVE)) == "ok": opened(); hud.toast("The world as you left it, %s old" % EcoWords.span(float(sim.cmd("time"))))
 	else: new_world(randi() % 100000)
 	if test.has("zoom"): zoom_i = int(test.zoom)
 	if test.has("x"): cam = Vector2(float(test.x), float(test.y)) * 8; cam_to = cam
 	if test.has("shot"): run_test()
+
+func keep_old() -> bool:                     # a world from an older build is copied once, before this build first saves over it
+	var f := FileAccess.open(SAVE, FileAccess.READ); var v := f.get_32() if f else 0; if f: f.close()
+	if v > 0 and v != int(sim.cmd("version")) and not FileAccess.file_exists("user://world-v%d.sav" % v): DirAccess.copy_absolute(ProjectSettings.globalize_path(SAVE), ProjectSettings.globalize_path("user://world-v%d.sav" % v))
+	return true
 
 func layer(path: String) -> ColorRect:
 	var c := ColorRect.new(); c.size = Vector2(size, size) * 8; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; var m := ShaderMaterial.new(); m.shader = load(path); c.material = m; world.add_child(c); return c
@@ -64,10 +69,10 @@ func _notification(what: int) -> void:
 func update_ground() -> void:
 	var b: PackedByteArray = sim.buf("ground"); if b.is_empty(): return
 	var n := size * size * 4; var m: ShaderMaterial = ground.material
-	for k in 3:
+	for k in 4:
 		var im := Image.create_from_data(size, size, false, Image.FORMAT_RGBA8, b.slice(n * k, n * (k + 1)))
 		if tex.size() <= k:
-			tex.append(ImageTexture.create_from_image(im)); m.set_shader_parameter(["a_tex", "b_tex", "c_tex"][k], tex[k])
+			tex.append(ImageTexture.create_from_image(im)); m.set_shader_parameter(["a_tex", "b_tex", "c_tex", "d_tex"][k], tex[k])
 			if k == 0: m.set_shader_parameter("grooves", load("res://art/crabs/coral-grooves.png")); m.set_shader_parameter("glyphs", GLYPHS)
 		else: tex[k].update(im)
 # The fifteen letters, five rows of three.
@@ -100,7 +105,7 @@ func _process(dt: float) -> void:
 	ran_since += dt
 	if ran_since > 0.5: real_speed = ran * 0.1 / ran_since; ran = 0; ran_since = 0
 	var k := Vector2(Input.get_axis("ui_left", "ui_right"), Input.get_axis("ui_up", "ui_down")); if not hud.typing(): k += Vector2(float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)), float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
-	if k != Vector2.ZERO and not hud.typing(): cam_to += k.limit_length() * 900 * dt / zoom(); wander = false
+	if k != Vector2.ZERO and not hud.typing(): cam_to += k.limit_length() * 900 * dt / zoom(); wander = false; hud.follow = false
 	if wander: roam(dt)
 	var half := view / zoom() / 2; var full := size * 8.0
 	for i in 2: cam_to[i] = full / 2 if half[i] * 2 > full + 200 else clampf(cam_to[i], half[i] - 100, full - half[i] + 100)
@@ -109,7 +114,7 @@ func _process(dt: float) -> void:
 	ground_wait -= dt; if ground_wait <= 0: ground_wait = 0.1; update_ground()
 	var m: ShaderMaterial = ground.material; m.set_shader_parameter("t", clock); m.set_shader_parameter("peoples", move_toward(float(m.get_shader_parameter("peoples")) if m.get_shader_parameter("peoples") != null else 0.0, float(peoples), dt * 4))
 	if past < 0:
-		var a := ((cam - half) / 8).floor(); var b := ((cam + half) / 8).ceil(); fill(sprites, sim.buf("sprites %d %d %d %d %f" % [a.x, a.y, b.x, b.y, clock])); fill(glow, sim.buf("glow"))
+		sim.cmd("look %d %d %d" % [int(deeds and zoom() >= 3.0), hud.unit_at.x, hud.unit_at.y]); var a := ((cam - half) / 8).floor(); var b := ((cam + half) / 8).ceil(); fill(sprites, sim.buf("sprites %d %d %d %d %f" % [a.x, a.y, b.x, b.y, clock])); fill(glow, sim.buf("glow"))
 	if brush != "" and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and hud.BRUSH_PAINTS.has(brush) and not hud.over_ui(): brush_wait -= dt; if brush_wait <= 0: brush_wait = 0.12; use_brush()
 	ring.queue_redraw(); save_wait -= dt
 	if save_wait <= 0: save_wait = 120; if not test.has("seed"): save()
@@ -150,12 +155,12 @@ func _unhandled_input(e: InputEvent) -> void:
 			if e.pressed: drag = true; dragged = false; drag_from = e.position
 			else:
 				drag = false
-				if not dragged and e.button_index == MOUSE_BUTTON_LEFT: var t := tile_at(mouse_world()); hud.inspect(t)
+				if not dragged and e.button_index == MOUSE_BUTTON_LEFT: hud.click(mouse_world() / 8)
 				elif not dragged: brush = ""; hud.refresh(true)
 		elif e.button_index == MOUSE_BUTTON_LEFT and e.pressed: use_brush(); brush_wait = 0.2
 	elif e is InputEventMouseMotion and drag:
 		if e.position.distance_to(drag_from) > 5: dragged = true
-		if dragged: cam_to = cam - e.relative / zoom(); wander = false
+		if dragged: cam_to = cam - e.relative / zoom(); wander = false; hud.follow = false
 	elif e is InputEventKey and e.pressed and not hud.typing():
 		match e.keycode:
 			KEY_SPACE: set_speed(0 if speed_i > 0 else last_speed)
@@ -165,6 +170,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_BRACKETRIGHT: brush_r = minf(12, brush_r + 1)
 			KEY_P: peoples = not peoples; hud.refresh(true)
 			KEY_C: wander = not wander; wander_wait = 0; wander_seen = -1; hud.refresh(true)
+			KEY_T: deeds = not deeds; hud.refresh(true)
 			KEY_H, KEY_TAB: hud.toggle()
 			KEY_G: hud.toggle_hand()
 			KEY_R: hud.replay()
@@ -184,6 +190,15 @@ func run_test() -> void:                     # -- --seed=3 --minutes=60 --shot=o
 			cam = Vector2(best.x, best.y) * 8; cam_to = cam
 			if test.has("card"): hud.show_colony(int(best.id))
 	peoples = test.has("peoples"); speed_i = 1; hud.refresh(true)
+	if test.has("unit"):                     # --unit=8 : find one of these, go to it and open its card
+		var got := {}; for n in 400:
+			for y in range(0, size, 3):
+				for x in range(0, size, 3):
+					var q: Dictionary = JSON.parse_string(sim.cmd("pick %d %d" % [x, y])); if not q.is_empty() and int(q.k) == int(test.unit) and (not test.has("do") or int(q.do) == int(test.do)): got = q; break
+				if not got.is_empty(): break
+			if not got.is_empty(): break
+			sim.cmd("run 5 200")
+		if not got.is_empty(): cam = Vector2(got.x, got.y); cam_to = cam; hud.show_unit(got)
 	if test.has("inspect"): var q: PackedStringArray = str(test.inspect).split(","); hud.inspect(Vector2i(int(q[0]), int(q[1])))
 	if test.has("nohud"): hud.toggle()
 	for i in 40: await get_tree().process_frame

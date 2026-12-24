@@ -339,6 +339,20 @@ ssss
 sss.""")
 GL = ["#.#|###|#.#|.#.|.#.", "###|..#|.#.|#..|###", ".#.|#.#|#.#|###|#..", "#..|##.|#.#|.##|..#", "###|#..|##.|..#|##.", "#.#|.#.|.#.|#.#|#.#", ".##|#..|#.#|#..|.##", "#.#|#.#|###|..#|..#", ".#.|###|.#.|#.#|#.#", "##.|..#|.#.|..#|##.", "#..|#.#|###|#.#|..#", "###|#.#|..#|.#.|#..", ".#.|.#.|###|#.#|###", "#.#|##.|#..|##.|#.#", "..#|.##|#.#|##.|#.."]
 for i, g in enumerate(GL): art(f"glyph{i}", g.replace("|", "\n").replace("#", "w"))
+# One icon for each thing a unit can be doing (enum Do in sim/world.h), white so the game can tint it, on a dark edge.
+DO = {"fight": ".....ww|....www|w..www.|.www...|.ww....|w.ww...|...w...", "chop": ".www...|wwwww..|ww.ww..|...ww..|...ww..|...ww..|...ww..", "fetch": "...w...|...w...|.wwwww.|..www..|...w...|w.....w|wwwwwww",
+      "home": "...w...|..www..|.wwwww.|wwwwwww|.ww.ww.|.ww.ww.|.ww.ww.", "build": ".wwwww.|wwwwwww|.wwwww.|...w...|...w...|...w...|...w...", "write": ".....ww|....www|...www.|..www..|.ww....|.w.....|w......",
+      "hunt": "...w...|.wwwww.|.w...w.|ww.w.ww|.w...w.|.wwwww.|...w...", "grow": ".ww.ww.|wwwwwww|wwwwwww|..www..|...w...|...w...|...w...", "smooth": ".......|wwwwwww|.......|.wwwww.|.......|..www..|.......",
+      "dance": ".wwwww.|w.....w|w.www.w|w.w.w.w|w...w.w|.www..w|.....w.", "flood": "...w...|...w...|..www..|.wwwww.|wwwwwww|wwwwwww|.wwwww.", "deepen": "w.....w|ww...ww|.ww.ww.|w.www.w|ww.w.ww|.ww.ww.|..www..",
+      "sleep": "wwwwww.|....ww.|...ww..|..ww...|.ww....|wwwwww.|.......", "march": "w......|wwww...|wwwwwww|wwwww..|ww.....|w......|w......", "search": ".wwww..|ww..ww.|....ww.|...ww..|..ww...|.......|..ww...",
+      "tend": ".ww.ww.|wwwwwww|wwwwwww|wwwwwww|.wwwww.|..www..|...w...", "die": ".......|ww...ww|.ww.ww.|..www..|.ww.ww.|ww...ww|......."}
+for n, g in DO.items():
+    g = g.split("|"); on = {(x + 1, y + 1) for y, r in enumerate(g) for x, c in enumerate(r) if c == "w"}; im = Image.new("RGBA", (9, 9))
+    for y in range(9):
+        for x in range(9):
+            if (x, y) in on: im.putpixel((x, y), (255, 255, 255, 255))
+            elif any((x + a, y + b) in on for a in (-1, 0, 1) for b in (-1, 0, 1)): im.putpixel((x, y), rgba(PAL["k"]))
+    add("do_" + n, im)
 for n in (1, 2, 3, 4):
     im = Image.new("RGBA", (n, n), (255, 255, 255, 255))
     if n > 2:
