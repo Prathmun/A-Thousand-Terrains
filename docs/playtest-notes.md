@@ -36,3 +36,8 @@ Quotes are his words.
    cyan, all three white, rare and powerful, maybe the orcs' apex); a clan's colours come from what
    it has lived through; overlapping pages of two clans make a colour neither meant. The glow must
    look different from team colours.
+10. **A visual language for actions.** "It's usually not obvious when and what action units are
+    taking. There needs to be a consistent visual language for things that are done."
+11. **Purple dots in the abyss mean nothing.** He asked what they were. They are shader decoration
+    (`shaders/ground.gdshader`, depth over 4.6). Offered: make them show stillness, or remove them.
+    Not answered yet.
