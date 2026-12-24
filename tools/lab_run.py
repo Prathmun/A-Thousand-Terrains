@@ -16,7 +16,7 @@ def seeds(s):
 
 def run(seed, a):
     base = os.path.join(a.out, f"s{seed}")
-    cmd = [os.path.join(ROOT, "bin", "lab.exe"), "--seed", str(seed), "--minutes", str(a.minutes), "--every", str(a.every), "--events"]
+    cmd = [os.path.join(ROOT, "bin", "lab.exe"), "--seed", str(seed), "--minutes", str(a.minutes), "--every", str(a.every), "--events", "--colonies", base + ".tsv"]
     if a.dump: cmd += ["--dump", base + ".map"]
     for s in a.set: cmd += ["--set", s]
     flags = getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
@@ -51,5 +51,13 @@ if __name__ == "__main__":
     for s in S:
         r = summary(load(os.path.join(a.out, f"s{s}.csv")))
         print(f"{s:4d}  " + " ".join("%3.0f-%3.0f-%3.0f " % tuple(100 * v for v in r[k]) for k in KINDS) + f" {r['lead']:3d}  {r['change']:.2f}  {r['spill']:.2f}  " + " ".join("%3.0f" % (100 * v) for v in r["land"]) + "  " + str(r["births"]))
+    import collections, statistics as st
+    print("lives   n   median-min  90%  longest  tier2 tier3  medianpeak  paths  endings")
+    for ki, k in enumerate(KINDS, 1):
+        rows = [r for s in S for r in csv.DictReader(open(os.path.join(a.out, f"s{s}.tsv")), delimiter="\t", quoting=csv.QUOTE_NONE) if r["kind"] == str(ki)]
+        if not rows: print(k, "none"); continue
+        L = sorted((float(r["died"]) - float(r["born"])) / 60 for r in rows); T = [int(r["tier"]) for r in rows]
+        ends = collections.Counter(" ".join(r["end"].split()[:3]) for r in rows if r["alive"] == "0").most_common(4)
+        print(f"{k:7s}{len(rows):4d}  {st.median(L):6.1f} {L[int(len(L)*.9)]:6.1f} {L[-1]:6.1f}   {sum(x>=2 for x in T):4d} {sum(x>=3 for x in T):4d}   {st.median(int(r['area']) for r in rows):6.0f}   {[sum(r['path']==str(p) for r in rows) for p in (1,2,3)]}  {ends}")
     sp = [open(os.path.join(a.out, f"s{s}.txt")).read().rsplit("= ", 1)[-1].split(",")[0] for s in S]
     print("speeds", " ".join(sp), "| failed", bad, "| %.0fs" % (time.time() - t))

@@ -25,6 +25,7 @@ void updateTile(int i) {                     // once a second for every tile
 	if (item[i]) { iage[i] += 1; float life = item[i] == I_HULK || item[i] == I_DREAMER ? P.corpse_s * 4 : item[i] == I_LOG ? 240 : item[i] == I_BOAR ? 90 : P.corpse_s; if (iage[i] > life) { if (wet(i) && item[i] == I_FISH && depth[i] > 1.4f) { raise(i, P.silt, 0, 1); for (int d = 0; d < 4; d++) { int j = step(i, d); if (j >= 0 && wet(j) && depth[j] > 1.4f) raise(j, P.silt * 0.4f, 0, 1); } } item[i] = I_NONE; } }
 	if (wet(i)) {
 		if (t == T_CORAL) { reefTile(i); return; }
+		if (t == T_WEED && depth[i] < 3.9f) { int j = step(i, rng.i(4)); if (j >= 0 && depth[j] >= 3.5f && rng.p(P.kelp_wall * 10)) raise(j, 0.35f, 0, 2.6f); }   // kelp holds what sinks
 		if (t == T_NONE && depth[i] < 4 && rng.p(P.weed_rate * (depth[i] < 1.6f ? 3 : 1))) { thing[i] = T_WEED; tage[i] = now; }
 		if (depth[i] < 4 && r < P.fish_rate && wetxy(x + 1, y) && wetxy(x, y + 1) && wetxy(x + 1, y + 1)) spawn(U_FISH, i, 0, 1);
 		if (depth[i] < 1.6f) { int banks = 0; for (int d = 0; d < 4; d++) { int j = step(i, d); if (j >= 0 && !wet(j) && roots[j] >= 0.42f) banks++; } float c = banks >= 2 ? P.reed_rate * (banks - 1) * (t == T_WEED ? 2.5f : 1) : 0; if (tend[i]) c += P.reed_rate * 22 * (banks > 0); if (c > 0 && rng.p(c)) { bool reef = false; for (int d = 0; d < 4; d++) { int j = step(i, d); if (j >= 0 && thing[j] == T_CORAL) reef = true; } if (!reef) toLand(i, tend[i], 0.32f); } }
@@ -39,6 +40,7 @@ void updateTile(int i) {                     // once a second for every tile
 		else if (R < std::min(target, 0.55f)) { bool near = false; for (int d = 0; d < 4; d++) { int j = step(i, d); if (j >= 0 && (wet(j) || roots[j] > 0.12f)) near = true; } if (near && !mark[i]) roots[i] = R + P.grass_grow * (std::min(target, 0.55f) - R + 0.02f); }
 	}
 	if (R > 0.25f && arid[i] > 0) arid[i] = std::max(0.f, arid[i] - P.arid_heal * R * (sm > 0 ? 0.3f : 1));
+	else if (arid[i] > 0) { int j = step(i, rng.i(4)); if (j >= 0 && !wet(j) && roots[j] > 0.35f) arid[i] = std::max(0.f, arid[i] - P.arid_heal * 1.6f * (sm > 0 ? 0.3f : 1)); }   // a green edge creeps into the dry
 	if (R > 0.62f && mark[i] && rng.p(0.002f)) mark[i] = 0;                    // moss takes the letters back
 	if (sm > 0 && R > 0.3f) smooth[i] = std::max(0.5f, smooth[i] - 0.001f);
 	bool open = t == T_NONE && item[i] == I_NONE;
@@ -55,7 +57,7 @@ void updateTile(int i) {                     // once a second for every tile
 	if (R >= 0.6f) { if (r < P.tree_rate) { int n = 0; for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (in(x + dx, y + dy) && thing[id(x + dx, y + dy)] == T_TREE) n++; bool own = owner[i] && cs[owner[i]].kind == C_ORC; if (n < P.tree_crowd + (w && cs[w].path == 1 ? 2 : 0) && !(own && mark[i])) { thing[i] = T_TREE; thp[i] = 3; tage[i] = now; } } }
 	else if (R >= 0.2f) { if (r < P.berry_rate * (w ? 2.5f : 1) * (0.4f + R) && !mark[i]) { int n = countDisc(x, y, 2, [&](int j) { return thing[j] == T_BERRY; }); if (n < 3) { thing[i] = T_BERRY; tage[i] = now; } } }
 	else if (smooth[i] < 0.5f || (w && cs[w].path == 2)) { if (r < P.cactus_rate * (w ? 5 : 1)) { int n = countDisc(x, y, 2, [&](int j) { return thing[j] == T_CACTUS; }); if (n < 3) { thing[i] = T_CACTUS; thp[i] = 4; tage[i] = now; } } }
-	else if (smooth[i] > 0.5f && r < P.cactus_crack && smooth[i] < 0.999f) smooth[i] = 0.4f;
+	else if (smooth[i] > 0.5f && !(owner[i] && cs[owner[i]].kind == C_ORB) && r < P.cactus_crack) smooth[i] = 0.35f;
 	if (R < 0.05f && smooth[i] > 0.42f && smooth[i] <= 0.55f) smooth[i] = std::max(0.2f, smooth[i] - 0.0006f);    // bare rough ground blows back into dunes only where cacti and sand already are
 }
 void reefTile(int i) {
@@ -87,7 +89,7 @@ void snap() { Snap s; s.t = now; s.px.resize(N); for (int i = 0; i < N; i++) { i
 
 void reset(u64 sd, int w, int h) {
 	Params keep = P; *this = World(); P = keep; seed = sd; W = w; H = h; N = w * h; rng.seed(sd ^ 0xABCDEF); GenOut g = generate(sd, w, h); alloc();
-	depth.assign(N, 0); arid.assign(N, 0); roots.assign(N, 0); smooth.assign(N, 0.5f); flood.assign(N, 0); mark.assign(N, 0); item.assign(N, 0); thing.assign(N, 0); ptype.assign(N, 0); thp.assign(N, 0); tage.assign(N, 0); iage.assign(N, 0); ival.assign(N, 0); tcol.assign(N, 0); tend.assign(N, 0); owner.assign(N, 0); actor.assign(N, 0); uhead.assign(N, -1); hist.assign((size_t)N * 4, TileEv()); moist.assign(N, 0); noise.assign(NW * NH, 0);
+	depth.assign(N, 0); arid.assign(N, 0); roots.assign(N, 0); smooth.assign(N, 0.5f); flood.assign(N, 0); mark.assign(N, 0); item.assign(N, 0); thing.assign(N, 0); ptype.assign(N, 0); thp.assign(N, 0); tage.assign(N, 0); iage.assign(N, 0); ival.assign(N, 0); tcol.assign(N, 0); tend.assign(N, 0); owner.assign(N, 0); actor.assign(N, 0); uhead.assign(N, -1); hist.assign((size_t)N * 4, TileEv()); moist.assign(N, 0); noise.assign(NW * NH, 0); quiet.assign(NW * NH, 0);
 	cs.emplace_back(); bs.emplace_back(); nodes.emplace_back();
 	for (int i = 0; i < N; i++) dist[i] = g.water[i] ? 1e9f : 0; edt.run(dist, W, H); for (int i = 0; i < N; i++) if (g.water[i]) depth[i] = std::min(3.4f, std::max(1.f, sqrtf(dist[i])));
 	for (int i = 0; i < N; i++) if (g.desert[i] && !g.water[i]) { arid[i] = 1; smooth[i] = 0.2f; } remoisten();
@@ -100,8 +102,8 @@ void step1() {
 	int part = (int)(tick % 10); for (int i = part; i < N; i += 10) updateTile(i);
 	for (int k = 0; k < N / 900; k++) tryClan(rng.i(N));
 	size_t n = us.size(); for (size_t u = 0; u < n; u++) { Unit &a = us[u]; if (a.hit > 0) a.hit -= DT; switch (a.k) { case U_ORC: orc((int)u); break; case U_BANNER: banner((int)u); break; case U_BOAR: boar((int)u); break; case U_RABBIT: rabbit((int)u); break; case U_FISH: fish((int)u); break; case U_CRAB: crab((int)u); break; case U_HULK: hulk((int)u); break; case U_DREAMER: dreamer((int)u); break; case U_HOLDER: holder((int)u); break; case U_TENDER: tender((int)u); break; case U_CAP: oldCap((int)u); break; default: break; } }
-	if (tick % 10 == 0) { for (Colony &c : cs) c.elite = 0; for (Unit &a : us) if (a.k == U_HULK || a.k == U_CAP) cs[a.col].elite++; }
-	for (size_t c = 1; c < cs.size(); c++) { Colony &C = cs[c]; if (!C.alive) continue; if (C.kind == C_ORB && C.tier > 1) moons((int)c); if ((tick + c) % 10) continue; switch (C.kind) { case C_ORC: clanThink((int)c); break; case C_ORB: orbThink((int)c); break; case C_VESSEL: reefThink((int)c); break; case C_KITH: webThink((int)c); break; default: break; } }
+	if (tick % 10 == 0) { for (Colony &c : cs) if (c.alive) { c.elite = 0; c.toptier = std::max<i32>(c.toptier, c.tier); c.ppeak = std::max(c.ppeak, c.area); } for (Unit &a : us) if (a.k == U_HULK || a.k == U_CAP) cs[a.col].elite++; }
+	for (size_t c = 1; c < cs.size(); c++) { Colony &C = cs[c]; if (!C.alive) continue; if (C.kind == C_ORB) { if (C.goal >= 0) rollOrb((int)c); else if (C.tier > 1) moons((int)c); } if ((tick + c) % 10) continue; switch (C.kind) { case C_ORC: clanThink((int)c); break; case C_ORB: orbThink((int)c); break; case C_VESSEL: reefThink((int)c); break; case C_KITH: webThink((int)c); break; default: break; } }
 	for (Building &b : bs) if (b.hit > 0) b.hit -= DT; for (Node &d : nodes) if (d.hit > 0) d.hit -= DT;
 	if (tick % 10 == 3) webTick(); if (tick % 10 == 6) noiseTick(); if (tick % 40 == 7) remoisten(); if (tick % 50 == 9) survey(); if (tick % 200 == 11) tryOrb();
 	if (now - snaps.back().t >= snapEvery) snap();
@@ -123,7 +125,7 @@ void god(const std::string &what, int x, int y, float r) {
 // --- save and load ------------------------------------------------------------------------
 void io(Ar &A) {
 	u32 ver = 3; A.pod(ver); if (ver != 3) { A.bad = true; return; } A.pod(rng); A.pod(seed); A.pod(W); A.pod(H); A.pod(tick); A.pod(now); N = W * H; if (N <= 0 || N > 1 << 22) { A.bad = true; return; }
-	A.vec(depth); A.vec(arid); A.vec(roots); A.vec(smooth); A.vec(moist); A.vec(flood); A.vec(thing); A.vec(mark); A.vec(item); A.vec(ptype); A.vec(thp); A.vec(tage); A.vec(iage); A.vec(ival); A.vec(tcol); A.vec(tend); A.vec(owner); A.vec(actor); A.vec(uhead); A.vec(hist); A.vec(us); A.vec(freeU); A.vec(bs); A.vec(nodes); A.vec(edges); A.vec(noise);
+	A.vec(depth); A.vec(arid); A.vec(roots); A.vec(smooth); A.vec(moist); A.vec(flood); A.vec(thing); A.vec(mark); A.vec(item); A.vec(ptype); A.vec(thp); A.vec(tage); A.vec(iage); A.vec(ival); A.vec(tcol); A.vec(tend); A.vec(owner); A.vec(actor); A.vec(uhead); A.vec(hist); A.vec(us); A.vec(freeU); A.vec(bs); A.vec(nodes); A.vec(edges); A.vec(noise); A.vec(quiet);
 	u32 n = (u32)cs.size(); A.pod(n); if (!A.out) { if (n > 60000) { A.bad = true; return; } cs.clear(); cs.resize(n); } for (Colony &c : cs) { if (A.bad) return; A.str(c.name); A.str(c.end); A.vec(c.blds); A.vec(c.zone); A.pod(c.kind); A.pod(c.alive); A.pod(c.tier); A.pod(c.path); A.pod(c.player); A.pod(c.flag); A.pod(c.x); A.pod(c.y); A.pod(c.rgb); A.raw(&c.born, (size_t)((char *)&c.blds - (char *)&c.born)); }
 	n = (u32)events.size(); A.pod(n); if (!A.out) { if (n > 10000) { A.bad = true; return; } events.assign(n, Event()); } for (Event &e : events) { if (A.bad) return; A.pod(e.kind); A.pod(e.who); A.pod(e.x); A.pod(e.y); A.pod(e.col); A.pod(e.t); A.str(e.text); }
 	n = (u32)snaps.size(); A.pod(n); if (!A.out) { if (n > 2000) { A.bad = true; return; } snaps.assign(n, Snap()); } for (Snap &s : snaps) { if (A.bad) return; A.pod(s.t); A.vec(s.px); }

@@ -37,9 +37,9 @@ struct Snap { float t = 0; std::vector<u8> px; };
 struct Colony {
 	u8 kind = 0, alive = 0, tier = 1, path = 0, player = 0, flag = 0;
 	i16 x = 0, y = 0; u32 rgb = 0; std::string name, end;
-	float born = 0, died = 0, store = 0, food = 0, debt = 0, alarm = 0, raid = 0, aux = 0, aux2 = 0, hungry = 0, ang = 0;
+	float born = 0, died = 0, store = 0, food = 0, debt = 0, alarm = 0, raid = 0, aux = 0, aux2 = 0, hungry = 0, ang = 0, fxx = 0, fyy = 0;
 	float stop[3] = {0, 0, 0}, pol[P_COUNT] = {1, 1, 1, 1, 1, 1};
-	i32 pop = 0, peak = 0, area = 0, parea = 0, works = 0, kills = 0, parent = 0, mainb = -1, banner = -1, elite = 0;
+	i32 pop = 0, peak = 0, area = 0, parea = 0, works = 0, kills = 0, parent = 0, mainb = -1, banner = -1, elite = 0, toptier = 1, ppeak = 0, goal = -1;
 	std::vector<i32> blds; std::vector<u64> zone;
 };
 
@@ -59,7 +59,7 @@ struct World {
 	std::vector<u16> tcol, tend, owner, actor; std::vector<i32> uhead; std::vector<TileEv> hist;
 	std::vector<Unit> us; std::vector<i32> freeU; std::vector<Building> bs; std::vector<Node> nodes; std::vector<Edge> edges;
 	std::vector<Colony> cs; std::vector<Event> events; std::vector<Snap> snaps; float snapEvery = 60;
-	std::vector<float> noise; int NW = 0, NH = 0; u32 nextUid = 1; bool webDirty = true;
+	std::vector<float> noise, quiet; int NW = 0, NH = 0; u32 nextUid = 1; bool webDirty = true;
 	i32 landCount[L_KINDS] = {}, domCount[C_KINDS] = {}, abyss = 0; u32 changes = 0, spill = 0, births[C_KINDS] = {}, deaths[C_KINDS] = {}, kinds[U_KINDS] = {};
 	// scratch, not saved
 	Edt edt; std::vector<float> dist, sand; std::vector<u32> seen; std::vector<u8> par; std::vector<i32> q; u32 stamp = 0; std::vector<i32> hilb, hilbAt;
@@ -129,7 +129,7 @@ struct World {
 	void remove(int u) { Unit &a = us[u]; if (!a.k) return; unlink(u); kinds[a.k]--; if (a.col) cs[a.col].pop--; a.k = U_NONE; freeU.push_back(u); }
 	bool same(int u, u32 uid) const { return u >= 0 && us[u].k && us[u].uid == uid; }
 	void moveTo(Unit &a, int u, int i) { unlink(u); a.ox = a.x; a.oy = a.y; a.x = (i16)(i % W); a.y = (i16)(i / W); link(u); a.prog = 0; if (a.x != a.ox) a.face = a.x < a.ox; }
-	void place(Unit &a, int u, float fx, float fy) { int x = (int)fx, y = (int)fy; a.fx = fx; a.fy = fy; if (x != a.x || y != a.y) { unlink(u); if (x != a.x) a.face = x < a.x; a.x = (i16)x; a.y = (i16)y; link(u); } }
+	void place(Unit &a, int u, float fx, float fy) { fx = std::min(W - 0.01f, std::max(0.f, fx)); fy = std::min(H - 0.01f, std::max(0.f, fy)); int x = (int)fx, y = (int)fy; a.fx = fx; a.fy = fy; if (x != a.x || y != a.y) { unlink(u); if (x != a.x) a.face = x < a.x; a.x = (i16)x; a.y = (i16)y; link(u); } }
 	void drop(u8 kind, int i, float v = 0) {
 		int best = -1; for (int r = 0; r <= 3 && best < 0; r++) for (int dy = -r; dy <= r && best < 0; dy++) for (int dx = -r; dx <= r; dx++) { if (std::max(abs(dx), abs(dy)) != r) continue; int x = i % W + dx, y = i / W + dy; if (!in(x, y)) continue; int j = id(x, y); if (item[j] == I_NONE && wet(j) == wet(i) && thing[j] != T_BUILDING && thing[j] != T_TREE && thing[j] != T_CACTUS && thing[j] != T_RING) { best = j; break; } }
 		if (best >= 0) { item[best] = kind; iage[best] = 0; ival[best] = v; }

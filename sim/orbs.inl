@@ -75,8 +75,15 @@ void orbThink(int c) {
 		C.path = ab > 60 ? 3 : rough > 22 ? 2 : 1; static const char *nm[] = {"", "takes up the Close dance", "takes up the Wide dance", "learns to ride the still water"}; say(E_TIER, c, C.x, C.y, C.name + " catches a moon and " + nm[C.path]); }
 	else if (C.tier == 2 && C.area >= P.orb_t3) { C.tier = 3; say(E_TIER, c, C.x, C.y, C.name + " catches a second moon; the ring roads light up"); }
 	else if (C.tier == 3 && C.area < P.orb_t3 * 0.6f) C.tier = 2; else if (C.tier == 2 && C.area < P.orb_t2 * 0.5f) C.tier = 1;
+	// A full orb on a floor that will not grow does not sit still: it rolls away.
+	if (C.goal < 0 && C.aux2 <= 0) { bool stuck = C.store > cap(C) * 0.55f && C.pop + 1 >= 3 + C.area / P.orb_room && C.area < P.orb_align; C.raid = stuck ? C.raid + 1 : std::max(0.f, C.raid - 0.5f); if (C.raid > P.orb_roll_s) { C.raid = 0; int best = -1; float bv = -1e9f; for (int t = 0; t < 160; t++) { int x = C.x + rng.i(141) - 70, y = C.y + rng.i(141) - 70; if (!in(x, y)) continue; int i = id(x, y); if (wet(i) || far(i, id(C.x, C.y)) < 30) continue; float v = -0.01f * far(i, id(C.x, C.y)); disc(x, y, 8, [&](int j, float) { if (wet(j)) v -= 0.03f; else if (thing[j] == T_NONE) v += 0.006f + (isSand(j) ? 0.014f : 0) - (isForest(j) ? 0.004f : 0); if (smooth[j] > 0.8f) v -= 0.02f; }); if (v > bv) { bv = v; best = i; } } if (best >= 0) { C.goal = best; C.debt = 0; C.fxx = C.x + 0.5f; C.fyy = C.y + 0.5f; say(E_WONDER, c, C.x, C.y, C.name + " has worn its floor perfect, and rolls away to find another"); } } }
 	if (C.tier == 3 && C.area >= P.orb_align && C.store > 40 && C.aux2 <= 0) { C.aux2 = 30; say(E_WONDER, c, C.x, C.y, "The three orbs of " + C.name + " begin to align"); }
 	if (C.aux2 > 0) { C.aux2 -= 1; if (C.aux2 <= 0) shatter(c, true); }
+}
+void rollOrb(int c) {                         // the orb itself on the move, smoothing a road beneath it
+	Colony &C = cs[c]; float tx = C.goal % W + 0.5f - C.fxx, ty = C.goal / W + 0.5f - C.fyy, l = hypotf(tx, ty); if (l < 1) { C.goal = -1; say(E_WONDER, c, C.x, C.y, C.name + " comes to rest"); smoothAt(C.x, C.y, 7, 0.8f, 0.3f, c); C.store *= 0.6f; return; }
+	float s = 1.6f * DT; C.fxx += (tx / l + 0.55f * -ty / l * sinf(now * 0.12f)) * s; C.fyy += (ty / l + 0.55f * tx / l * sinf(now * 0.12f)) * s; C.fxx = std::min(W - 1.f, std::max(0.f, C.fxx)); C.fyy = std::min(H - 1.f, std::max(0.f, C.fyy)); int x = (int)C.fxx, y = (int)C.fyy; if (x == C.x && y == C.y) return; C.x = (i16)x; C.y = (i16)y;
+	disc(x, y, 2.2f, [&](int i, float) { if (solid(i)) hitThing(i, 5, -1, c); }); smoothAt((float)x, (float)y, 2, 0.3f, 0.12f, c);
 }
 void moons(int c) {
 	Colony &C = cs[c]; for (int m = 0; m < C.tier - 1 && m < 2; m++) { if (C.stop[m] > 0) { C.stop[m] -= DT; continue; } float r = 5.f + m * 4, w = (m ? -0.55f : 0.8f); float &an = m ? C.hungry : C.ang; an += w * DT; float x = C.x + 0.5f + cosf(an) * r, y = C.y + 0.5f + sinf(an) * r; if (x < 0 || y < 0 || x >= W || y >= H) continue; int i = id((int)x, (int)y); bool h; if (thing[i] == T_BUILDING || holderHates(i, h)) { int hitU = -1; for (int o = uhead[i]; o >= 0; o = us[o].nxt) if (us[o].col != c && us[o].k != U_HOLDER) hitU = o; if (solid(i)) hitThing(i, 3, -1, c); else if (hitU >= 0) hurt(hitU, 2, c); C.stop[m] = 5; } }
@@ -84,11 +91,12 @@ void moons(int c) {
 void shatter(int c, bool aligned) {
 	Colony &C = cs[c]; if (!C.alive) return; int x = C.x, y = C.y; std::string nm = C.name;
 	if (aligned) {
-		disc(x, y, 30, [&](int i, float d) { if (wet(i)) { if (depth[i] < 1.6f && thing[i] == T_NONE && rng.p(0.12f)) toLand(i, c, 0); return; } float v = 0.75f * (1 - d / 30); smooth[i] = std::min(1.f, smooth[i] + v); arid[i] = std::min(1.f, arid[i] + v * 0.35f); roots[i] = std::max(0.f, roots[i] - v * 0.5f); mark[i] = 0; by(i, c); if (rng.p(v)) { if (thing[i] == T_TREE || thing[i] == T_CACTUS || thing[i] == T_RING || thing[i] == T_BUILDING) hitThing(i, 12, -1, c); else if (thing[i] == T_STUMP || thing[i] == T_BERRY) thing[i] = T_NONE; } });
+		// the wave leaves rings: smooth bands with broken dunes between them
+		disc(x, y, 24, [&](int i, float d) { if (wet(i)) { if (depth[i] < 1.6f && thing[i] == T_NONE && rng.p(0.12f)) toLand(i, c, 0); return; } float v = 0.75f * (1 - d / 24); bool crack = ((int)(d * 0.5f) & 1) || rng.p(0.25f); smooth[i] = crack ? 0.2f : std::min(1.f, smooth[i] + v); arid[i] = std::min(1.f, arid[i] + v * 0.35f); roots[i] = std::max(0.f, roots[i] - v * 0.5f); mark[i] = 0; by(i, c); if (rng.p(v)) { if (thing[i] == T_TREE || thing[i] == T_CACTUS || thing[i] == T_RING || thing[i] == T_BUILDING) hitThing(i, 12, -1, c); else if (thing[i] == T_STUMP || thing[i] == T_BERRY) thing[i] = T_NONE; } });
 		std::vector<int> v; unitsNear(x, y, 20, [&](int u, float) { if (us[u].col != c && us[u].k != U_FISH) v.push_back(u); }); for (int u : v) hurt(u, 3, c);
 	}
 	for (size_t u = 0; u < us.size(); u++) if (us[u].k == U_HOLDER && us[u].col == c) kill((int)u);
 	finish(c, aligned ? "aligns, and shatters across the world" : "is brought down"); drop(I_SPARK, id(x, y), 20);
 	if (!aligned) return; int made = 0;
-	for (int t = 0; t < 900 && made < 3; t++) { int i = rng.i(N); int dd = far(i, id(x, y)); if (dd < 45 || !isSand(i)) continue; if (countDisc(i % W, i / W, 5, [&](int j) { return isSand(j); }) < 60) continue; bool near = false; for (Colony &o : cs) if (o.alive && o.kind == C_ORB && far(id(o.x, o.y), i) < 34) near = true; if (near) continue; int n = raiseOrb(i, c, 30); say(E_BIRTH, n, i % W, i / W, "A shard of " + nm + " comes to rest and calls itself " + cs[n].name); made++; }
+	for (int t = 0; t < 900 && made < 3; t++) { int i = rng.i(N); int dd = far(i, id(x, y)); if (dd < 45 || !isSand(i)) continue; if (countDisc(i % W, i / W, 6, [&](int j) { return isSand(j) && smooth[j] < 0.5f; }) < 88) continue; bool near = false; for (Colony &o : cs) if (o.alive && o.kind == C_ORB && far(id(o.x, o.y), i) < 34) near = true; if (near) continue; int n = raiseOrb(i, c, 30); say(E_BIRTH, n, i % W, i / W, "A shard of " + nm + " comes to rest and calls itself " + cs[n].name); made++; }
 }

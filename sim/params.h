@@ -10,7 +10,7 @@ X(tree_grow_s,      150,     "seconds from young pine to full pine") \
 X(tree_creep,       0.0016f, "chance per second a grown tree deepens the roots beside it") \
 X(berry_rate,       0.0008f, "chance per second a free meadow tile grows a berry bush") \
 X(cactus_rate,      0.0006f, "chance per second a free rough sand tile grows a cactus") \
-X(cactus_crack,     0.00004f,"chance per second a cactus seeds itself onto smooth ground beside it") \
+X(cactus_crack,     0.00022f,"chance per second cactus seed cracks a smooth tile no orb looks after") \
 X(grass_grow,       0.004f,  "how fast grass roots spread toward moisture") \
 X(root_decay,       0.0012f, "how fast untended roots sink back to what the moisture feeds") \
 X(arid_heal,        0.00035f,"how fast living roots make dry ground hold water again") \
@@ -27,6 +27,7 @@ X(fish_rate,        0.00015f,"chance per second an open water tile brings a fish
 X(fish_hungry_s,    30,      "seconds between a fish's meals") \
 X(fish_starve_s,    75,      "seconds without food that kill a fish") \
 X(corpse_s,         120,     "seconds a small corpse lasts") \
+X(kelp_wall,        0.0030f, "how fast seaweed at the rim of an abyss builds its wall inward") \
 X(silt,             0.08f,   "how much sea floor a sunken corpse builds up") \
 /* --- orcs --- */ \
 X(orc_trees,        25,      "trees within 8 tiles that call an orc clan") \
@@ -63,11 +64,12 @@ X(orb_holder_hp,    12,      "an orbholder's health") \
 X(orb_room,         24,      "smooth tiles each dancer needs") \
 X(orb_t2,           260,     "smooth tiles for the first moon") \
 X(orb_t3,           620,     "smooth tiles for the second moon and the boosters") \
+X(orb_roll_s,       420,     "seconds a full orb waits on a floor that will not grow before it rolls away") \
 X(orb_align,        1250,    "smooth tiles at which the three orbs align") \
 /* --- vessels --- */ \
-X(crab_call,        5,       "fish corpses within 9 tiles that call the Vessels") \
+X(crab_call,        6,       "fish corpses within 9 tiles that call the Vessels") \
 X(crab_digest_s,    55,      "seconds between a crab's meals") \
-X(crab_starve_s,    420,     "seconds without a meal that kill a crab") \
+X(crab_starve_s,    600,     "seconds without a meal that kill a crab") \
 X(coral_per_fish,   2,       "pieces of coral built from one fish") \
 X(crab_per_coral,   9,       "pieces of coral that keep one crab") \
 X(coral_wet,        0.0007f, "how fast old coral floods the land it touches (1 = a tile per second)") \
@@ -83,12 +85,16 @@ X(reef_divide,      130,     "coral at which a reef divides in two") \
 X(noise_fish,       0.012f,  "noise a fish makes in deep water per second") \
 X(noise_crab,       0.050f,  "noise a crab makes in deep water per second") \
 X(noise_coral,      0.012f,  "noise a piece of coral beside deep water makes per second") \
-X(noise_orb,        1.2f,    "noise an orbholder makes crossing the abyss per second") \
+X(noise_orb,        0.20f,   "noise an orbholder makes crossing the abyss per second") \
 X(noise_fade,       0.012f,  "share of the noise that fades per second") \
 X(noise_wake,       14,      "noise that wakes a Dreamer") \
 X(dream_hp,         70,      "a young Dreamer's health") \
 X(dream_deepen,     0.55f,   "depth added at a Dreamer's centre per second of anger spent") \
+X(dream_drown,      0.055f,  "how readily a Dreamer drowns land, next to deepening water") \
 X(dream_anger_max,  90,      "a Dreamer's anger cap") \
+X(dream_hush,       22,      "how deaf the deep goes after a Dreamer sleeps, per tier") \
+X(dream_unhush,     0.0016f, "share of that deafness that fades per second") \
+X(dream_fall_s,     1500,    "seconds of perfect stillness before a sleeper may die dreaming") \
 X(dream_lull,       900,     "abyss tiles at which the great stillness starts to lull the shore") \
 /* --- kith --- */ \
 X(kith_stumps,      5,       "stumps and corpses within 5 tiles that raise a ring") \

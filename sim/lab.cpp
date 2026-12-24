@@ -11,9 +11,9 @@ bool setParam(Params &P, const std::string &n, float v) {
 	return false;
 }
 int main(int argc, char **argv) {
-	static World w; u64 seed = 1; int minutes = 60, size = 192, every = 60; bool events = false, check = false; std::string dump;
+	static World w; u64 seed = 1; int minutes = 60, size = 192, every = 60; bool events = false, check = false; std::string dump, cfile;
 	for (int i = 1; i < argc; i++) { std::string a = argv[i]; auto nx = [&]() { return std::string(i + 1 < argc ? argv[++i] : ""); };
-		if (a == "--seed") seed = std::stoull(nx()); else if (a == "--minutes") minutes = std::stoi(nx()); else if (a == "--size") size = std::stoi(nx()); else if (a == "--every") every = std::stoi(nx()); else if (a == "--events") events = true; else if (a == "--check") check = true; else if (a == "--dump") dump = nx();
+		if (a == "--seed") seed = std::stoull(nx()); else if (a == "--minutes") minutes = std::stoi(nx()); else if (a == "--size") size = std::stoi(nx()); else if (a == "--every") every = std::stoi(nx()); else if (a == "--events") events = true; else if (a == "--check") check = true; else if (a == "--dump") dump = nx(); else if (a == "--colonies") cfile = nx();
 		else if (a == "--params") {
 #define X(n, v, d) printf("%s\t%g\t%s\n", #n, (double)(v), d);
 			PARAMS(X)
@@ -35,6 +35,7 @@ int main(int argc, char **argv) {
 		if (df) { std::vector<u8> px(w.N); for (int i = 0; i < w.N; i++) { int ow = w.owner[i]; px[i] = (u8)(w.landOf(i) | (ow ? w.cs[ow].kind : w.depth[i] >= 4 ? C_DREAM : 0) << 3); } fwrite(px.data(), 1, px.size(), df); }
 	}
 	auto t2 = std::chrono::steady_clock::now(); if (df) fclose(df);
+	if (!cfile.empty()) { FILE *f = fopen(cfile.c_str(), "w"); fprintf(f, "kind\tborn\tdied\talive\ttier\tpath\tpeak\tarea\tkills\tparent\tx\ty\tname\tend\n"); for (size_t k = 1; k < w.cs.size(); k++) { Colony &c = w.cs[k]; fprintf(f, "%d\t%.0f\t%.0f\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%s\t%s\n", c.kind, c.born, c.alive ? w.now : c.died, c.alive, c.toptier, c.path, c.peak, c.ppeak, c.kills, c.parent, c.x, c.y, c.name.c_str(), c.end.c_str()); } fclose(f); }
 	if (events) for (Event &e : w.events) fprintf(stderr, "%3d:%02d (%d,%d) %s\n", (int)e.t / 60, (int)e.t % 60, e.x, e.y, e.text.c_str());
 	fprintf(stderr, "seed %llu: generated in %.2fs, %d min in %.1fs = %.0fx, units %zu colonies %zu\n", (unsigned long long)seed, std::chrono::duration<double>(t1 - t0).count(), minutes, std::chrono::duration<double>(t2 - t1).count(), minutes * 60 / std::chrono::duration<double>(t2 - t1).count(), w.us.size(), w.cs.size());
 }

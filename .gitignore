@@ -17,3 +17,6 @@ mono_crash.*.json
 .DS_Store
 Thumbs.db
 lab_out/
+bin/lab_asan*
+bin/*.pdb
+bin/*.dll~*
