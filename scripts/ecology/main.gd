@@ -88,7 +88,9 @@ func fill(n: MultiMeshInstance2D, b: PackedByteArray) -> void:
 	b.resize(mm.instance_count * 64); mm.buffer = b.to_float32_array()
 
 func zoom() -> float: return ZOOMS[zoom_i]
-func mouse_world() -> Vector2: return (get_viewport().get_mouse_position() - get_viewport_rect().size / 2) / zoom() + cam
+var mouse_at := Vector2.ZERO
+func _input(e: InputEvent) -> void: if e is InputEventMouse: mouse_at = e.position
+func mouse_world() -> Vector2: return (mouse_at - get_viewport_rect().size / 2) / zoom() + cam
 func tile_at(p: Vector2) -> Vector2i: return Vector2i((p / 8).floor())
 
 func _process(dt: float) -> void:
@@ -175,8 +177,9 @@ func run_test() -> void:                     # -- --seed=3 --minutes=60 --shot=o
 	speed_i = 0; hud.first = false; var until := float(test.get("minutes", "0")) * 60
 	while float(sim.cmd("time")) < until: sim.cmd("run 60 200"); await get_tree().process_frame
 	if test.has("find"):
-		var best := {}
-		for c in JSON.parse_string(sim.cmd("colonies")): if int(c.kind) == int(test.find) and (best.is_empty() or c.area > best.area): best = c
+		var best := {}; var tries := 0
+		while tries < 900 and not JSON.parse_string(sim.cmd("colonies")).any(func(c): return int(c.kind) == int(test.find) and int(c.tier) >= int(test.get("tier", "1"))): sim.cmd("run 2 200"); tries += 1
+		for c in JSON.parse_string(sim.cmd("colonies")): if int(c.kind) == int(test.find) and (best.is_empty() or c.area > best.area or c.tier > best.tier): best = c
 		if not best.is_empty():
 			cam = Vector2(best.x, best.y) * 8; cam_to = cam
 			if test.has("card"): hud.show_colony(int(best.id))
