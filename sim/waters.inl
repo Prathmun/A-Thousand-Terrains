@@ -113,7 +113,7 @@ void noiseTick() {                           // once a second
 		for (int yy = -2; yy <= 2; yy++) for (int xx = -2; xx <= 2; xx++) { int X = c % NW + xx, Y = c / NW + yy; if (X >= 0 && Y >= 0 && X < NW && Y < NH) noise[Y * NW + X] *= 0.1f; }
 		int land_ = countDisc(at % W, at / W, 8, [&](int i) { return !wet(i); }); int big = countDisc(at % W, at / W, 14, [&](int i) { return depth[i] >= 4; }); int tier = big > 330 ? 3 : big > 110 ? 2 : 1;
 		int k = found(C_DREAM, at % W, at / W); cs[k].tier = (u8)tier; cs[k].path = land_ > 25 ? 1 : 2; int u = spawn(U_DREAMER, at, k, (int)(P.dream_hp * (0.4f + 0.6f * tier))); us[u].val = 14 + 10 * tier; us[u].age = tier == 3 ? 900.f : tier == 2 ? 300.f : 0.f;
-		say(E_BIRTH, k, at % W, at / W, cs[k].name + (tier == 3 ? " rises, vast, from the abyss" : tier == 2 ? " rises from the old dark" : " is woken by the noise above"));
+		say(E_BIRTH, k, at % W, at / W, cs[k].name + (tier == 3 ? " rises, vast, from the abyss" : tier == 2 ? " rises from the old dark" : " is woken by the noise above")); if (tier == 1) events.back().kind |= 0x80;
 	}
 }
 // The unbroken deep is its own undoing: where nothing has stirred for long enough, a
@@ -132,7 +132,7 @@ void dreamer(int u) {
 	// Spending anger: water deepens around it, falling off with the cube of the distance.
 	if ((tick + u) % 10 == 0) {
 		bool shallow = false; int R = 2 + C.tier; disc(a.x, a.y, (float)R + 1, [&](int i, float) { if (depth[i] < 5.2f) shallow = true; });
-		if (shallow) { a.val -= 0.55f / C.pol[P_SACRED]; disc(a.x, a.y, (float)R + 1.5f, [&](int i, float d) { float v = P.dream_deepen * (0.7f + 0.3f * C.tier) / (1 + d * d * d * 0.055f); if (wet(i)) { deepen(i, v * 0.6f, a.col); if (thing[i] == T_CORAL && d < R) { hitThing(i, 1, -1, a.col); if (rng.p(0.25f)) a.hp--; a.val = std::min(P.dream_anger_max, a.val + 0.25f); } } else { bool shore = false; for (int k = 0; k < 4; k++) { int j = step(i, k); if (j >= 0 && depth[j] >= 1.2f) shore = true; } if (shore) pushFlood(i, v * P.dream_drown * (C.path == 1 ? 1.6f : 1.f), a.col); } }); C.works++; }
+		if (shallow) { a.val -= 0.55f / C.pol[P_SACRED]; disc(a.x, a.y, (float)R + 1.5f, [&](int i, float d) { float v = P.dream_deepen * (0.7f + 0.3f * C.tier) / (1 + d * d * d * 0.055f); if (wet(i)) { deepen(i, v * 0.6f, a.col); if (thing[i] == T_CORAL && d < R) { hitThing(i, 1, -1, a.col); if (rng.p(0.07f)) a.hp--; a.val = std::min(P.dream_anger_max, a.val + 0.25f); } } else { bool shore = false; for (int k = 0; k < 4; k++) { int j = step(i, k); if (j >= 0 && depth[j] >= 1.2f) shore = true; } if (shore) pushFlood(i, v * P.dream_drown * (C.path == 1 ? 1.6f : 1.f), a.col); } }); C.works++; }
 		else a.val -= 0.12f;                 // nothing left to deepen here: it calms
 		if (a.hp <= 0) { kill(u); return; }
 		if (a.val <= 0) { int c = a.col; C.x = a.x; C.y = a.y; int R2 = 1 + C.tier; for (int yy = -R2; yy <= R2; yy++) for (int xx = -R2; xx <= R2; xx++) { int X = a.x / 8 + xx, Y = a.y / 8 + yy; if (X >= 0 && Y >= 0 && X < NW && Y < NH) noise[Y * NW + X] = -P.dream_hush * C.tier / (1 + 0.3f * (abs(xx) + abs(yy))); } remove(u); finish(c, "sinks back into sleep"); return; }

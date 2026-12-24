@@ -31,7 +31,7 @@ X(kelp_wall,        0.0030f, "how fast seaweed at the rim of an abyss builds its
 X(silt,             0.08f,   "how much sea floor a sunken corpse builds up") \
 /* --- orcs --- */ \
 X(orc_trees,        25,      "trees within 8 tiles that call an orc clan") \
-X(orc_spawn,        0.003f,   "chance per check that such a spot does call one") \
+X(orc_spawn,        0.0018f,   "chance per check that such a spot does call one") \
 X(orc_gap,          10,      "tiles a new clan keeps from others' land") \
 X(orc_cost,         5,       "logs for an orc") \
 X(orc_hp,           4,       "an orc's health") \
@@ -57,15 +57,15 @@ X(orb_cost,         10,      "momentum for a new orbholder") \
 X(orb_upkeep,       0.10f,   "momentum an orbholder needs per second") \
 X(orb_accel,        0.55f,   "speed gained per second on smooth ground") \
 X(orb_drag,         2.6f,    "speed lost per second on the roughest ground") \
-X(orb_earn,         1.7f,    "momentum per tile/s gained on a run") \
-X(orb_smooth,       0.22f,   "smoothness added by one smoothing task") \
-X(orb_dry,          0.020f,  "dryness added by one smoothing task") \
+X(orb_earn,         1.2f,    "momentum per tile/s gained on a run") \
+X(orb_smooth,       0.13f,   "smoothness added by one smoothing task") \
+X(orb_dry,          0.012f,  "dryness added by one smoothing task") \
 X(orb_holder_hp,    12,      "an orbholder's health") \
 X(orb_room,         24,      "smooth tiles each dancer needs") \
 X(orb_t2,           260,     "smooth tiles for the first moon") \
 X(orb_t3,           620,     "smooth tiles for the second moon and the boosters") \
 X(orb_roll_s,       420,     "seconds a full orb waits on a floor that will not grow before it rolls away") \
-X(orb_align,        1250,    "smooth tiles at which the three orbs align") \
+X(orb_align,        1700,    "smooth tiles at which the three orbs align") \
 /* --- vessels --- */ \
 X(crab_call,        6,       "fish corpses within 9 tiles that call the Vessels") \
 X(crab_digest_s,    55,      "seconds between a crab's meals") \
@@ -87,8 +87,8 @@ X(noise_crab,       0.050f,  "noise a crab makes in deep water per second") \
 X(noise_coral,      0.012f,  "noise a piece of coral beside deep water makes per second") \
 X(noise_orb,        0.20f,   "noise an orbholder makes crossing the abyss per second") \
 X(noise_fade,       0.012f,  "share of the noise that fades per second") \
-X(noise_wake,       14,      "noise that wakes a Dreamer") \
-X(dream_hp,         70,      "a young Dreamer's health") \
+X(noise_wake,       22,      "noise that wakes a Dreamer") \
+X(dream_hp,         130,      "a young Dreamer's health") \
 X(dream_deepen,     0.55f,   "depth added at a Dreamer's centre per second of anger spent") \
 X(dream_drown,      0.055f,  "how readily a Dreamer drowns land, next to deepening water") \
 X(dream_anger_max,  90,      "a Dreamer's anger cap") \
@@ -98,9 +98,9 @@ X(dream_fall_s,     1500,    "seconds of perfect stillness before a sleeper may 
 X(dream_lull,       900,     "abyss tiles at which the great stillness starts to lull the shore") \
 /* --- kith --- */ \
 X(kith_stumps,      5,       "stumps and corpses within 5 tiles that raise a ring") \
-X(kith_node_cost,   7,       "sap for a new ring") \
+X(kith_node_cost,   6,       "sap for a new ring") \
 X(kith_cost,        6,       "sap for a new tender") \
-X(kith_sap,         0.0022f, "sap a ring draws per second from each meadow tile around it") \
+X(kith_sap,         0.0028f, "sap a ring draws per second from each meadow tile around it") \
 X(kith_tend,        0.0022f, "roots added per second inside the web") \
 X(kith_above,       0.50f,   "how far above the moisture the web can lift roots") \
 X(kith_t2,          10,      "rings for a web's second age") \

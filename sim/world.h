@@ -100,7 +100,7 @@ struct World {
 	}
 	static u32 hsv(float h, float s, float v) { h -= floorf(h); float r = 0, g = 0, b = 0; int i = (int)(h * 6); float f = h * 6 - i, p = v * (1 - s), q = v * (1 - f * s), t = v * (1 - (1 - f) * s); switch (i % 6) { case 0: r = v; g = t; b = p; break; case 1: r = q; g = v; b = p; break; case 2: r = p; g = v; b = t; break; case 3: r = p; g = q; b = v; break; case 4: r = t; g = p; b = v; break; default: r = v; g = p; b = q; } return ((u32)(r * 255) << 16) | ((u32)(g * 255) << 8) | (u32)(b * 255); }
 	int found(u8 kind, int x, int y, int parent = 0) {
-		Colony c; c.kind = kind; c.alive = 1; c.x = (i16)x; c.y = (i16)y; c.name = name(kind); c.born = now; c.parent = parent;
+		Colony c; c.kind = kind; c.alive = 1; c.x = (i16)x; c.y = (i16)y; for (int t = 0; t < 12; t++) { c.name = name(kind); bool taken = false; for (Colony &o : cs) if (o.alive && o.name == c.name) taken = true; if (!taken) break; } c.born = now; c.parent = parent;
 		int k = (int)cs.size(); float g = k * 0.381966f;
 		switch (kind) {                      // each people keeps to its own part of the palette
 			case C_ORC: c.rgb = hsv(0.52f + g, 0.7f, 1); break;
@@ -111,11 +111,16 @@ struct World {
 		}
 		for (float &p : c.pol) p = rng.r(0.7f, 1.35f);       // temperament
 		if (parent) for (int j = 0; j < P_COUNT; j++) c.pol[j] = cs[parent].pol[j] * rng.r(0.85f, 1.18f);
-		cs.push_back(c); births[kind]++; return k;
+		if (k >= 55000) { k = recycle(); cs[k] = c; } else cs.push_back(c); births[kind]++; return k;
+	}
+	int recycle() {                          // after some two hundred hours: the longest-dead people is forgotten
+		int k = 1; float o = 1e30f; for (size_t j = 1; j < cs.size(); j++) if (!cs[j].alive && cs[j].died < o) { o = cs[j].died; k = (int)j; }
+		for (int i = 0; i < N; i++) { if (thing[i] == T_CORAL && tcol[i] == k) thing[i] = T_NONE; if (actor[i] == k) actor[i] = 0; for (int h = 0; h < 4; h++) if (hist[(size_t)i * 4 + h].col == k) hist[(size_t)i * 4 + h].col = 0; }
+		for (Event &e : events) if (e.col == k) e.col = 0; for (Colony &c : cs) if (c.parent == k) c.parent = 0; return k;
 	}
 	void finish(int c, const std::string &how) {
 		Colony &k = cs[c]; if (!k.alive) return; k.alive = 0; k.died = now; k.end = how; deaths[k.kind]++; k.zone.clear(); k.zone.shrink_to_fit();
-		say(E_END, c, k.x, k.y, k.name + " " + how);
+		say(E_END, c, k.x, k.y, k.name + " " + how); bool known = now - k.born > 300 && (k.toptier > 1 || k.tier > 1 || k.kind == C_ORC); if (!known) events.back().kind |= 0x80;   // small lives go unrecorded unless you ask
 	}
 
 	// --- units --------------------------------------------------------------------------

@@ -36,6 +36,6 @@ int main(int argc, char **argv) {
 	}
 	auto t2 = std::chrono::steady_clock::now(); if (df) fclose(df);
 	if (!cfile.empty()) { FILE *f = fopen(cfile.c_str(), "w"); fprintf(f, "kind\tborn\tdied\talive\ttier\tpath\tpeak\tarea\tkills\tparent\tx\ty\tname\tend\n"); for (size_t k = 1; k < w.cs.size(); k++) { Colony &c = w.cs[k]; fprintf(f, "%d\t%.0f\t%.0f\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%s\t%s\n", c.kind, c.born, c.alive ? w.now : c.died, c.alive, c.toptier, c.path, c.peak, c.ppeak, c.kills, c.parent, c.x, c.y, c.name.c_str(), c.end.c_str()); } fclose(f); }
-	if (events) for (Event &e : w.events) fprintf(stderr, "%3d:%02d (%d,%d) %s\n", (int)e.t / 60, (int)e.t % 60, e.x, e.y, e.text.c_str());
+	if (events) for (Event &e : w.events) if (!(e.kind & 0x80)) fprintf(stderr, "%3d:%02d (%d,%d) %s\n", (int)e.t / 60, (int)e.t % 60, e.x, e.y, e.text.c_str());
 	fprintf(stderr, "seed %llu: generated in %.2fs, %d min in %.1fs = %.0fx, units %zu colonies %zu\n", (unsigned long long)seed, std::chrono::duration<double>(t1 - t0).count(), minutes, std::chrono::duration<double>(t2 - t1).count(), minutes * 60 / std::chrono::duration<double>(t2 - t1).count(), w.us.size(), w.cs.size());
 }
