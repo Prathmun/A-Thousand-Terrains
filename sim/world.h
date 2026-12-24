@@ -12,7 +12,7 @@ static const int DX4[4] = {0, 1, 0, -1}, DY4[4] = {-1, 0, 1, 0};
 
 enum ColonyKind : u8 { C_NONE, C_ORC, C_ORB, C_VESSEL, C_DREAM, C_KITH, C_KINDS };
 enum UnitKind : u8 { U_NONE, U_ORC, U_BANNER, U_BOAR, U_RABBIT, U_FISH, U_CRAB, U_HULK, U_DREAMER, U_HOLDER, U_TENDER, U_CAP, U_KINDS };
-enum ThingKind : u8 { T_NONE, T_TREE, T_CACTUS, T_BERRY, T_STUMP, T_WEED, T_CORAL, T_RING, T_BUILDING };
+enum ThingKind : u8 { T_NONE, T_TREE, T_CACTUS, T_BERRY, T_STUMP, T_WEED, T_CORAL, T_RING, T_BUILDING, T_LANTERN };
 enum ItemKind : u8 { I_NONE, I_LOG, I_BOAR, I_RABBIT, I_FISH, I_ORC, I_CRAB, I_HULK, I_DREAMER, I_SPARK };
 enum BuildKind : u8 { B_MAIN, B_FLAG, B_HUT, B_CAMP, B_SUN };
 enum Land : u8 { L_ABYSS, L_DEEP, L_SHALLOW, L_SAND, L_SMOOTH, L_MEADOW, L_FOREST, L_KINDS };
@@ -201,7 +201,7 @@ struct World {
 		if (thing[i] == T_BUILDING) hitBuilding(tcol[i], 99999, c); else if (thing[i] == T_RING) killNode(tcol[i], "was drowned"); else { if (thing[i] == T_TREE) drop(I_LOG, i); thing[i] = T_NONE; }
 		if (item[i] == I_LOG) item[i] = I_NONE;
 	}
-	void toLand(int i, int c, float r) { if (!wet(i)) return; depth[i] = 0; flood[i] = 0; roots[i] = r; if (thing[i] == T_WEED || thing[i] == T_CORAL) thing[i] = T_NONE; by(i, c); }
+	void toLand(int i, int c, float r) { if (!wet(i)) return; depth[i] = 0; flood[i] = 0; roots[i] = r; if (thing[i] == T_WEED || thing[i] == T_CORAL || thing[i] == T_LANTERN) thing[i] = T_NONE; by(i, c); }
 	void pushFlood(int i, float v, int c) { if (wet(i)) return; flood[i] += v; roots[i] = std::max(0.15f * (roots[i] > 0.15f), roots[i] - v * 0.45f); by(i, c); if (flood[i] >= 1) toWater(i, c); }
 	void deepen(int i, float v, int c) { if (!wet(i)) return; float d = std::min(6.f, depth[i] + v); if (d >= 4 && depth[i] < 4 && thing[i] == T_WEED) thing[i] = T_NONE; depth[i] = d; by(i, c); }
 	void raise(int i, float v, int c, float floor = 1) { if (depth[i] > floor) { depth[i] = std::max(floor, depth[i] - v); by(i, c); } }
@@ -214,7 +214,7 @@ struct World {
 			case T_BUILDING: hitBuilding(tcol[i], (float)std::max(0, dmg - 1), byCol); break;
 			case T_RING: { Node &n = nodes[tcol[i]]; n.hp -= dmg; n.hit = 0.4f; cs[n.col].alarm = 15; if (byU >= 0 && us[byU].k == U_ORC && rng.p(0.12f)) { us[byU].wait = 4; us[byU].sleep = 1; } if (n.hp <= 0) { if (byCol) cs[byCol].kills++; killNode(tcol[i], "was broken"); } break; }
 			case T_CORAL: thp[i] -= (i16)dmg; if (byU >= 0 && rng.p(0.35f)) hurt(byU, 1, 0); if (thp[i] <= 0) { thing[i] = T_NONE; } break;
-			case T_BERRY: case T_WEED: thing[i] = T_NONE; break;
+			case T_BERRY: case T_WEED: case T_LANTERN: thing[i] = T_NONE; break;
 			default: break;
 		}
 	}

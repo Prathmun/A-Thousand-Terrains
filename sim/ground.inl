@@ -26,6 +26,8 @@ void updateTile(int i) {                     // once a second for every tile
 	if (wet(i)) {
 		if (t == T_CORAL) { reefTile(i); return; }
 		if (t == T_WEED && depth[i] < 3.9f) { int j = step(i, rng.i(4)); if (j >= 0 && depth[j] >= 3.5f && rng.p(P.kelp_wall * 10)) raise(j, 0.35f, 0, 2.6f); }   // kelp holds what sinks
+		if (t == T_LANTERN) { if (depth[i] < 3.8f) thing[i] = T_NONE; else { noise[ncell(i)] += P.noise_lantern; if (rng.p(P.fish_rate * 14)) spawn(U_FISH, i, 0, 1); } return; }   // light, where there should be none
+		if (t == T_NONE && depth[i] >= 4.5f && quiet[ncell(i)] > P.lantern_s && r < P.lantern_rate) { thing[i] = T_LANTERN; tage[i] = now; return; }
 		if (t == T_NONE && depth[i] < 4 && rng.p(P.weed_rate * (depth[i] < 1.6f ? 3 : 1))) { thing[i] = T_WEED; tage[i] = now; }
 		if (depth[i] < 4 && r < P.fish_rate && wetxy(x + 1, y) && wetxy(x, y + 1) && wetxy(x + 1, y + 1)) spawn(U_FISH, i, 0, 1);
 		else if (depth[i] >= 1.3f) { int d = rng.i(4), j = step(i, d); if (j >= 0 && !wet(j) && roots[j] >= 0.42f) raise(i, P.leaf_fall * 4, 0, 1.2f); }   // leaf-fall builds a shelf under a living bank
@@ -125,7 +127,7 @@ void god(const std::string &what, int x, int y, float r) {
 
 // --- save and load ------------------------------------------------------------------------
 void io(Ar &A) {
-	u32 ver = 3; A.pod(ver); if (ver != 3) { A.bad = true; return; } A.pod(rng); A.pod(seed); A.pod(W); A.pod(H); A.pod(tick); A.pod(now); N = W * H; if (N <= 0 || N > 1 << 22) { A.bad = true; return; }
+	u32 ver = 4; A.pod(ver); if (ver != 4) { A.bad = true; return; } A.pod(rng); A.pod(seed); A.pod(W); A.pod(H); A.pod(tick); A.pod(now); N = W * H; if (N <= 0 || N > 1 << 22) { A.bad = true; return; }
 	A.vec(depth); A.vec(arid); A.vec(roots); A.vec(smooth); A.vec(moist); A.vec(flood); A.vec(thing); A.vec(mark); A.vec(item); A.vec(ptype); A.vec(thp); A.vec(tage); A.vec(iage); A.vec(ival); A.vec(tcol); A.vec(tend); A.vec(owner); A.vec(actor); A.vec(uhead); A.vec(hist); A.vec(us); A.vec(freeU); A.vec(bs); A.vec(nodes); A.vec(edges); A.vec(noise); A.vec(quiet);
 	u32 n = (u32)cs.size(); A.pod(n); if (!A.out) { if (n > 60000) { A.bad = true; return; } cs.clear(); cs.resize(n); } for (Colony &c : cs) { if (A.bad) return; A.str(c.name); A.str(c.end); A.vec(c.blds); A.vec(c.zone); A.pod(c.kind); A.pod(c.alive); A.pod(c.tier); A.pod(c.path); A.pod(c.player); A.pod(c.flag); A.pod(c.x); A.pod(c.y); A.pod(c.rgb); A.raw(&c.born, (size_t)((char *)&c.blds - (char *)&c.born)); }
 	n = (u32)events.size(); A.pod(n); if (!A.out) { if (n > 10000) { A.bad = true; return; } events.assign(n, Event()); } for (Event &e : events) { if (A.bad) return; A.pod(e.kind); A.pod(e.who); A.pod(e.x); A.pod(e.y); A.pod(e.col); A.pod(e.t); A.str(e.text); }

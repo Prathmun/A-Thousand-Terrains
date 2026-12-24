@@ -20,6 +20,28 @@ Early days: right now this is a bare Godot project with an empty main scene.
 The game renders at 320x180 and scales up by whole numbers, with nearest-neighbor
 filtering, so 8x8 pixel art stays crisp.
 
+## The ecology build (branch `overnight/ecology`)
+
+The whole game in one simulation: five peoples, each with a geometry, on one map that only
+living things can change. Leave it running, come back, and ask how it got like this.
+
+- **Open** `project.godot` in Godot 4.7 and press F5 (Windows only: the simulation is `bin/terrains.dll`).
+- **Click** any ground to read how it came to be. Drag the graph to see older maps. `R` replays all of it.
+- **Tune** without compiling: put `name = value` lines in `tuning.txt` beside the game. Every name,
+  its default and what it does is in `sim/params.h`.
+- **Rebuild** the simulation after editing `sim/`: `sim/build.ps1` (needs Visual Studio C++).
+
+| Folder | What is in it |
+|---|---|
+| `sim/` | Every rule, one file per people (`orcs`, `orbs`, `waters`, `kith`, `ground`), plus drawing and the Godot bridge |
+| `scripts/ecology/`, `shaders/` | The view: camera, HUD, ground shader |
+| `tools/lab_run.py` | Runs many worlds at once without graphics and tabulates who lived and died |
+| `tools/attractors.py` | Maps the states those worlds fall into, and the cycles between them |
+| `tools/make_atlas.py` | Draws the sprite sheet |
+| `docs/meadow-people.md` | The Kith, the meadow faction |
+
+The milestone scenes below still run: open `terrain.tscn` and press F6.
+
 ## Milestone 9: crab people
 
 - Five fish corpses in one body of water call three crab people, who use the

@@ -8,7 +8,7 @@ const TIER := ["", ["", "one banner", "second banner", "golden banner"], ["", "o
 const PATH := ["", ["", "Reavers", "Sun-scribes", "Hunt-lords"], ["", "Close dance", "Wide dance", "Still-riders"], ["", "River-makers", "Deep reef", "Kelp-herds"], ["", "Drowner", "Hollow", ""], ["", "Grove-tenders", "Thorn-knit", "Marsh-knit"]]
 const BELIEF := ["", "The world was written, and can be rewritten.", "The world is three orbs aligned. Smooth its road.", "The world is division. Fold it finer.", "The deep should be unbroken and still.", "Everything was alone, until one root touched another."]
 const POLICY := ["Gather", "Grow", "Fight", "Sacred work", "Range", "Heavy units"]
-const THING := ["", "a tree", "a cactus", "berries", "a stump", "seaweed", "coral", "a mushroom ring", "a building"]
+const THING := ["", "a tree", "a cactus", "berries", "a stump", "seaweed", "coral", "a mushroom ring", "a building", "a lantern bed"]
 
 static func span(s: float) -> String:
 	var m := int(s / 60.0)

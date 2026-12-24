@@ -29,8 +29,8 @@ void fish(int u) {
 	bool bold = a.food > P.fish_starve_s * 0.75f || a.party; auto pass = [&](int j) { return wet(j) && (bold || thing[j] != T_CORAL); };
 	if (!walkOn(a, u, 2, pass)) return; here = id(a.x, a.y);
 	if (a.food > P.fish_hungry_s) {
-		if (thing[here] == T_WEED) { thing[here] = T_NONE; a.food = 0; a.wait = 0.5f; return; }
-		int g = -1, deep = -1; flood4(here, 150, pass, [&](int j, int s) { if (s > 8) return true; if (thing[j] == T_WEED) { g = j; return true; } if (deep < 0 && depth[j] > depth[here] + 0.5f && pass(j)) deep = j; return false; });
+		if (thing[here] == T_WEED || thing[here] == T_LANTERN) { thing[here] = T_NONE; a.food = 0; a.wait = 0.5f; return; }
+		int g = -1, deep = -1; flood4(here, 150, pass, [&](int j, int s) { if (s > 8) return true; if (thing[j] == T_WEED || thing[j] == T_LANTERN) { g = j; return true; } if (deep < 0 && depth[j] > depth[here] + 0.5f && pass(j)) deep = j; return false; });
 		if (g >= 0) { route(a, g, false); return; } if (deep >= 0 && rng.p(0.6f)) { route(a, deep, false); return; }
 	} else if (rng.p(0.3f)) a.party = countUnits(a.x, a.y, 2, U_FISH) > 4;
 	stroll(a, u, 0, a.food > P.fish_hungry_s ? 0.1f : 1.5f, pass);
@@ -121,7 +121,7 @@ void noiseTick() {                           // once a second
 // sleeper dies dreaming, and its body rises as an island in the middle of the stillness.
 void stillness(int c) {
 	int cx = c % NW, cy = c / NW; int i = id(std::min(W - 1, cx * 8 + 4), std::min(H - 1, cy * 8 + 4)); bool all = true; for (int yy = -1; yy <= 1 && all; yy++) for (int xx = -1; xx <= 1; xx++) { int x = i % W + xx * 8, y = i / W + yy * 8; if (in(x, y) && depth[id(x, y)] < 4) { all = false; break; } }
-	if (!all) { quiet[c] = 0; return; } quiet[c] = noise[c] > 6 ? quiet[c] * 0.5f : quiet[c] + 1; if (quiet[c] < P.dream_fall_s || !rng.p(0.0008f)) return;
+	if (!all) { quiet[c] = 0; return; } quiet[c] = noise[c] > 18 ? quiet[c] * 0.5f : quiet[c] + 1; if (quiet[c] < P.dream_fall_s || !rng.p(0.0008f)) return;
 	int x = i % W + rng.i(7) - 3, y = i / W + rng.i(7) - 3, who = 0, bd = 1 << 30; for (size_t k = 1; k < cs.size(); k++) if (cs[k].kind == C_DREAM && !cs[k].alive) { int d = abs(cs[k].x - x) + abs(cs[k].y - y); if (d < bd) { bd = d; who = (int)k; } }
 	float R = rng.r(7, 13); Noise n((u32)rng.next()); disc(x, y, R + 3, [&](int j, float d) { d += n.fbm(j % W / 5.f, j / W / 5.f) * 5; if (d < R * 0.52f) { if (wet(j)) toLand(j, who, 0.35f); arid[j] = 0; } else if (d < R && wet(j)) { raise(j, 6, who, 1.f + std::max(0.f, d - R * 0.6f) * 0.4f); if (thing[j] == T_NONE && rng.p(0.4f)) { thing[j] = T_WEED; tage[j] = now; } } });
 	if (in(x, y)) drop(I_DREAMER, id(x, y)); for (int yy = -4; yy <= 4; yy++) for (int xx = -4; xx <= 4; xx++) if (cx + xx >= 0 && cy + yy >= 0 && cx + xx < NW && cy + yy < NH) quiet[(cy + yy) * NW + cx + xx] = 0;
@@ -133,21 +133,23 @@ void dreamer(int u) {
 	// Spending anger: water deepens around it, falling off with the cube of the distance.
 	if ((tick + u) % 10 == 0) {
 		bool shallow = false; int R = 2 + C.tier; disc(a.x, a.y, (float)R + 1, [&](int i, float) { if (depth[i] < 5.2f) shallow = true; });
+		disc(a.x, a.y, (float)R + 1, [&](int i, float) { if (thing[i] == T_LANTERN) { thing[i] = T_NONE; a.val = std::min(P.dream_anger_max, a.val + 0.15f); } });   // it puts the lights out
 		if (shallow) { a.val -= 0.55f / C.pol[P_SACRED]; disc(a.x, a.y, (float)R + 1.5f, [&](int i, float d) { float v = P.dream_deepen * (0.7f + 0.3f * C.tier) / (1 + d * d * d * 0.055f); if (wet(i)) { deepen(i, v * 0.6f, a.col); if (thing[i] == T_CORAL && d < R) { hitThing(i, 1, -1, a.col); if (rng.p(0.07f)) a.hp--; a.val = std::min(P.dream_anger_max, a.val + 0.25f); } } else { bool shore = false; for (int k = 0; k < 4; k++) { int j = step(i, k); if (j >= 0 && depth[j] >= 1.2f) shore = true; } if (shore) pushFlood(i, v * P.dream_drown * (C.path == 1 ? 1.6f : 1.f), a.col); } }); C.works++; }
 		else a.val -= 0.12f;                 // nothing left to deepen here: it calms
 		if (a.hp <= 0) { kill(u); return; }
 		if (a.val <= 0) { int c = a.col; C.x = a.x; C.y = a.y; int R2 = 1 + C.tier; for (int yy = -R2; yy <= R2; yy++) for (int xx = -R2; xx <= R2; xx++) { int X = a.x / 8 + xx, Y = a.y / 8 + yy; if (X >= 0 && Y >= 0 && X < NW && Y < NH) noise[Y * NW + X] = -P.dream_hush * C.tier / (1 + 0.3f * (abs(xx) + abs(yy))); } remove(u); finish(c, "sinks back into sleep"); return; }
 	}
 	if (a.spd > 0) a.spd -= DT; else {       // the arms: kill what stirs within reach
-		int n = 0; std::vector<int> v; unitsNear(a.x, a.y, 1.8f + 0.7f * C.tier, [&](int o, float) { u8 k = us[o].k; if (k != U_DREAMER && k != U_BANNER && n < 1 + C.tier) { if (k == U_FISH && mood < 0.12f) return; v.push_back(o); n++; } });
-		for (int o : v) { hurt(o, 4, a.col); a.val = std::min(P.dream_anger_max, a.val + 1.4f); a.top = 0.6f; a.tgt = -1; } a.spd = n ? 1.1f : 0.5f;
+		int n = 0; std::vector<int> v; unitsNear(a.x, a.y, 1.8f + 0.7f * C.tier, [&](int o, float) { u8 k = us[o].k; if (o != u && k != U_BANNER && n < 1 + C.tier) { if (k == U_FISH && mood < 0.12f) return; v.push_back(o); n++; } });
+		for (int o : v) { hurt(o, us[o].k == U_DREAMER ? 7 : 4, a.col); a.val = std::min(P.dream_anger_max, a.val + 1.4f); a.top = 0.6f; a.tgt = -1; } a.spd = n ? 1.1f : 0.5f;
 	}
 	a.top = std::max(0.f, a.top - DT);
 	float sp = mood < 0.25f ? 0.5f : mood < 0.6f ? 1.0f : 1.8f; if (!walkOn(a, u, sp, pass)) return; here = id(a.x, a.y);
-	int g = -1; if (mood >= 0.25f) flood4(here, mood > 0.6f ? 1600 : 500, pass, [&](int j, int s) { if (s < 2) return false; if (C.path == 2 || mood > 0.6f) for (int o = uhead[j]; o >= 0; o = us[o].nxt) if (us[o].k == U_CRAB || us[o].k == U_HOLDER || (us[o].k == U_FISH && mood > 0.6f)) { g = j; return true; } if (thing[j] == T_CORAL || (wet(j) && depth[j] < 3.6f && rng.p(0.03f)) || (!wet(j) && C.path == 1 && rng.p(0.05f))) { g = j; return true; } return false; });
+	int g = -1; for (const Unit &o : us) if (o.k == U_DREAMER && o.col != a.col && kinds[U_DREAMER] > 1) { int d = far(id(o.x, o.y), here); if (d < P.dream_rival) { int G = id(o.x, o.y); flood4(here, 3000, pass, [&](int j, int) { return j == G; }); if (seen[G] == stamp && G != here) { route(a, G, true); if (a.plen > 6) a.plen = 6; a.val = std::min(P.dream_anger_max, std::max(a.val, 12.f)); return; } break; } }   // the deep should be unbroken: two is one too many
+	if (mood >= 0.25f) flood4(here, mood > 0.6f ? 1600 : 500, pass, [&](int j, int s) { if (s < 2) return false; if (C.path == 2 || mood > 0.6f) for (int o = uhead[j]; o >= 0; o = us[o].nxt) if (us[o].k == U_CRAB || us[o].k == U_HOLDER || (us[o].k == U_FISH && mood > 0.6f)) { g = j; return true; } if (thing[j] == T_CORAL || (wet(j) && depth[j] < 3.6f && rng.p(0.03f)) || (!wet(j) && C.path == 1 && rng.p(0.05f))) { g = j; return true; } return false; });
 	if (g >= 0) { route(a, g, true); if (a.plen > 8) a.plen = 8; } else stroll(a, u, 0.5f, 2.5f, pass);
 }
 void dreamerDies(int u) {                    // a fall of the great: the sea floor rises and feeds
 	Unit &a = us[u]; int c = a.col; int x = a.x, y = a.y; int R = 3 + cs[c].tier; drop(I_DREAMER, id(x, y));
-	disc(x, y, (float)R, [&](int i, float d) { if (wet(i)) { raise(i, 2.2f * (1 - d / (R + 1)), c, 1); if (thing[i] == T_NONE && rng.p(0.3f)) { thing[i] = T_WEED; tage[i] = now; } } }); cs[c].x = (i16)x; cs[c].y = (i16)y; finish(c, "is torn apart; the deep is shallower for it");
+	disc(x, y, (float)R, [&](int i, float d) { if (wet(i)) { raise(i, (1.6f + 1.3f * cs[c].tier) * (1 - d / (R + 1)), c, 1); if (thing[i] == T_NONE && rng.p(0.3f)) { thing[i] = T_WEED; tage[i] = now; } } }); cs[c].x = (i16)x; cs[c].y = (i16)y; finish(c, "is torn apart; the deep is shallower for it");
 }

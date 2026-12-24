@@ -11,9 +11,10 @@ bool setParam(Params &P, const std::string &n, float v) {
 	return false;
 }
 int main(int argc, char **argv) {
-	static World w; u64 seed = 1; int minutes = 60, size = 192, every = 60; bool events = false, check = false; std::string dump, cfile;
+	static World w; u64 seed = 1; int minutes = 60, size = 192, every = 60; bool events = false, check = false; std::string dump, cfile; struct Shock { std::string what; int x, y; float r; int min; }; std::vector<Shock> shocks;   // --shock water,96,96,60@180
 	for (int i = 1; i < argc; i++) { std::string a = argv[i]; auto nx = [&]() { return std::string(i + 1 < argc ? argv[++i] : ""); };
 		if (a == "--seed") seed = std::stoull(nx()); else if (a == "--minutes") minutes = std::stoi(nx()); else if (a == "--size") size = std::stoi(nx()); else if (a == "--every") every = std::stoi(nx()); else if (a == "--events") events = true; else if (a == "--check") check = true; else if (a == "--dump") dump = nx(); else if (a == "--colonies") cfile = nx();
+		else if (a == "--shock") { Shock k; char w_[32] = {}; std::string v = nx(); if (sscanf(v.c_str(), "%31[^,],%d,%d,%f@%d", w_, &k.x, &k.y, &k.r, &k.min) != 5) { fprintf(stderr, "bad shock\n"); return 1; } k.what = w_; shocks.push_back(k); }
 		else if (a == "--params") {
 #define X(n, v, d) printf("%s\t%g\t%s\n", #n, (double)(v), d);
 			PARAMS(X)
@@ -29,6 +30,7 @@ int main(int argc, char **argv) {
 	printf("min,abyss,deep,shallow,sand,smooth,meadow,forest,own_none,own_orc,own_orb,own_vessel,own_dream,own_kith,orcs,boar,rabbit,fish,crab,hulk,dreamer,holder,tender,cap,clans,orbs,reefs,dreams,webs,changes,spill,b_orc,b_orb,b_ves,b_dre,b_kith,d_orc,d_orb,d_ves,d_dre,d_kith\n");
 	FILE *df = dump.empty() ? nullptr : fopen(dump.c_str(), "wb");
 	for (int m = 0; m <= minutes * 60; m += every) {
+		for (Shock &k : shocks) if (k.min * 60 == m) for (int j = 0; j < (k.what == "water" ? 8 : 3); j++) w.god(k.what, k.x, k.y, k.r);
 		if (m) for (int k = 0; k < every * 10; k++) w.step1();
 		int al[C_KINDS] = {}; for (Colony &c : w.cs) if (c.alive) al[c.kind]++;
 		printf("%g", m / 60.0); for (int v : w.landCount) printf(",%d", v); for (int v : w.domCount) printf(",%d", v); int o[] = {U_ORC, U_BOAR, U_RABBIT, U_FISH, U_CRAB, U_HULK, U_DREAMER, U_HOLDER, U_TENDER, U_CAP}; for (int k : o) printf(",%u", w.kinds[k]); for (int k = 1; k < C_KINDS; k++) printf(",%d", al[k]); printf(",%u,%u", w.changes, w.spill); for (int k = 1; k < C_KINDS; k++) printf(",%u", w.births[k]); for (int k = 1; k < C_KINDS; k++) printf(",%u", w.deaths[k]); printf("\n");

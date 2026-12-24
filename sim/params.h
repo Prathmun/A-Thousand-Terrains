@@ -97,6 +97,10 @@ X(dream_anger_max,  90,      "a Dreamer's anger cap") \
 X(dream_hush,       22,      "how deaf the deep goes after a Dreamer sleeps, per tier") \
 X(dream_unhush,     0.0016f, "share of that deafness that fades per second") \
 X(dream_fall_s,     1500,    "seconds of perfect stillness before a sleeper may die dreaming") \
+X(lantern_s,        900,     "seconds of stillness before lantern beds take root in the abyss") \
+X(lantern_rate,     0.0009f, "chance per second a still abyss tile grows a lantern") \
+X(noise_lantern,    0.075f,  "how much each lantern troubles the sleepers under it per second") \
+X(dream_rival,      22,      "tiles at which one waking Dreamer senses another; there can only be one") \
 X(dream_lull,       900,     "abyss tiles at which the great stillness starts to lull the shore") \
 /* --- kith --- */ \
 X(kith_stumps,      5,       "stumps and corpses within 5 tiles that raise a ring") \
