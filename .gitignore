@@ -21,3 +21,4 @@ bin/lab_asan*
 bin/*.pdb
 bin/*.dll~*
 bin/~*
+build/

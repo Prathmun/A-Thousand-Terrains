@@ -52,7 +52,7 @@ void fragment() {
 		if ((fl & 64) != 0) { hi = mix(hi, vec3(1.0, 0.23, 0.23), 0.6); lo = mix(lo, vec3(0.5, 0.05, 0.1), 0.6); } if ((fl & 32) != 0) { hi = vec3(0.60, 0.62, 0.70); lo = vec3(0.36, 0.38, 0.50); }
 		bool rim = false; for (int k2 = 0; k2 < 4; k2++) { vec2 o = k2 == 0 ? vec2(1.3, 0) : k2 == 1 ? vec2(-1.3, 0) : k2 == 2 ? vec2(0, 1.3) : vec2(0, -1.3); if (texelFetch(b_tex, tl(q + o), 0).b == 0.0) rim = true; } col = rim ? lo * 0.7 : g > 0.5 ? hi : lo; }
 	vec3 L = lamp(px).rgb; float lm = max(L.r, max(L.g, L.b));   // the letters' light: the ground goes dim, then the colours add
-	if (lm > 0.06) { float pulse = 0.88 + 0.12 * sin(t * 1.6 + n1 * 9.0 + px.x * 0.02); vec3 q3 = floor(clamp(L * pulse, 0.0, 1.0) * 5.0 + by) / 5.0; col = col * (1.0 - 0.55 * max(q3.r, max(q3.g, q3.b))) + q3 * vec3(0.62, 0.50, 0.70) + vec3(0.0, 0.10, 0.10) * q3.b; }
+	if (lm > 0.06) { float pulse = 0.88 + 0.12 * sin(t * 1.6 + n1 * 9.0 + px.x * 0.02); vec3 q3 = floor(clamp(L * pulse, 0.0, 1.0) * 5.0 + by) / 5.0; col = col * (1.0 - 0.55 * max(q3.r, max(q3.g, q3.b))) + q3 * vec3(0.74, 0.54, 0.95) + vec3(0.0, 0.10, 0.10) * q3.b; }
 	if (letter != vec3(0.0)) col = mix(letter * vec3(1.0, 0.95, 1.0) + vec3(0.0, 0.25, 0.0) * letter.b, vec3(1.0), 0.35 + 0.15 * sin(t * 2.2 + float(T.x * 3 + T.y)));
 	if (c.a > 0.0) {                               // borders
 		if (kind != 4) { bool edge = false; for (int k = 0; k < 4; k++) { vec2 o = k == 0 ? vec2(1.0, 0) : k == 1 ? vec2(-1.0, 0) : k == 2 ? vec2(0, 1.0) : vec2(0, -1.0); if (texelFetch(c_tex, tl(px + o), 0).a != c.a) edge = true; } if (edge && ((P.x + P.y) & 3) != 3) col = mix(col, c.rgb, 0.62 + 0.3 * peoples); }

@@ -56,7 +56,8 @@ func flavor(parent: Node, text: String) -> void:
 func hovering(dt: float) -> void:            # rest the pointer on anything to be told what it is
 	if game.mouse_at.distance_to(last_mouse) > 3: last_mouse = game.mouse_at; still = 0; hover.visible = false; moved = true
 	if hover.visible: hover.reset_size(); place_hover()
-	still += dt; if not moved or still < 0.45 or hover.visible or over_ui() or game.drag or game.past >= 0 or not root.visible or help_p: return
+	still += dt; if hover.visible and (still > 1.0 or over_ui()): hover.visible = false; still = 0.45   # look again: the world moves under the pointer
+	if not moved or still < 0.45 or hover.visible or over_ui() or game.drag or game.past >= 0 or not root.visible or help_p: return
 	var p: Vector2 = game.mouse_world() / 8; var u: Dictionary = JSON.parse_string(game.sim.cmd("pick %f %f" % [p.x, p.y])); clear(hover_box)
 	if not u.is_empty():
 		label(hover_box, unit_title(u), tint(u), 15); label(hover_box, EcoWords.doing(u) + ".", Color("d6d8f5"), 13, true); flavor(hover_box, EcoWords.flavor_unit(u))
@@ -68,7 +69,7 @@ func hovering(dt: float) -> void:            # rest the pointer on anything to b
 		if int(i.land) == 0 and i.quiet > 0.1: label(hover_box, "Nothing has stirred here for a long time." if i.quiet < 1 else "So still that a sleeper may die dreaming.", Color("c9a8ff"), 13, true)
 		elif int(i.land) < 2 and i.noise > 0.3: label(hover_box, "The deep is restless here." if i.noise < 0.75 else "Something below is about to wake.", Color("8ab8ff"), 13, true)
 		flavor(hover_box, EcoWords.flavor_tile(i))
-	hover.visible = true; hover.reset_size(); place_hover()
+	hover.visible = true; still = 0.45; hover.reset_size(); place_hover()
 func place_hover() -> void: var v := root.size; var at: Vector2 = game.mouse_at + Vector2(16, 18); hover.position = Vector2(minf(at.x, v.x - 280), at.y if at.y + hover.size.y + 8 < v.y else game.mouse_at.y - hover.size.y - 10)
 func tint(u: Dictionary) -> Color: return Color.hex(int(u.owner.rgb) * 256 + 255).lerp(Color.WHITE, 0.3) if u.has("owner") else Color("ffffff")
 func unit_title(u: Dictionary) -> String: return u.owner.name if int(u.k) == 8 else "%s of %s" % [EcoWords.UNIT[int(u.k)], u.owner.name] if u.has("owner") else EcoWords.UNIT[int(u.k)]
