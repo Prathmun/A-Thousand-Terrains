@@ -16,3 +16,4 @@ mono_crash.*.json
 # OS clutter
 .DS_Store
 Thumbs.db
+lab_out/
