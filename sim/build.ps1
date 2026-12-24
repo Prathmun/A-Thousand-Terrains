@@ -9,6 +9,6 @@ New-Item -ItemType Directory -Force $out, $obj | Out-Null
 $flags = "/nologo /std:c++20 /O2 /fp:precise /EHsc /MT /W3 /wd4244 /wd4267 /wd4996"
 $cmds = @("call `"$vs\VC\Auxiliary\Build\vcvars64.bat`" >nul", "cl $flags `"$here\lab.cpp`" /Fo`"$obj\\`" /Fe`"$out\lab.exe`" /link /STACK:16000000")
 if ($Asan) { $cmds = @($cmds[0], "cl /nologo /std:c++20 /O1 /Zi /fsanitize=address /D_ITERATOR_DEBUG_LEVEL=0 /EHsc /MT /wd4244 `"$here\lab.cpp`" /Fd`"$obj\asan.pdb`" /Fo`"$obj\asan_`" /Fe`"$out\lab_asan.exe`" /link /STACK:64000000") }
-elseif (-not $LabOnly) { $cmds += "cl $flags /LD `"$here\godot_ext.cpp`" /Fo`"$obj\\`" /Fe`"$out\terrains.dll`" /link /IMPLIB:`"$obj\terrains.lib`"" }
+elseif (-not $LabOnly) { $cmds += "cl $flags /LD `"$here\godot_ext.cpp`" /Fo`"$obj\\`" /Fe`"$out\terrains.dll`" /link /STACK:16000000 /IMPLIB:`"$obj\terrains.lib`"" }
 $bat = Join-Path $obj "build.bat"; ($cmds -join " || exit /b 1`r`n") | Out-File -Encoding ascii $bat
 cmd /c $bat; exit $LASTEXITCODE

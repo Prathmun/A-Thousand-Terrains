@@ -107,7 +107,8 @@ void hulk(int u) {                           // digs a river as it goes
 void noiseTick() {                           // once a second
 	for (Unit &a : us) if (a.k == U_FISH && depth[id(a.x, a.y)] >= 1.6f) noise[ncell(id(a.x, a.y))] += P.noise_fish;
 	for (int c = 0; c < NW * NH; c++) {
-		noise[c] *= 1 - (noise[c] < 0 ? P.dream_unhush : P.noise_fade); stillness(c); if (noise[c] < P.noise_wake) continue;
+		int mx = std::min(W - 1, c % NW * 8 + 4), my = std::min(H - 1, c / NW * 8 + 4), ab = 0; for (int yy = -8; yy <= 8; yy += 4) for (int xx = -8; xx <= 8; xx += 4) if (in(mx + xx, my + yy) && depth[id(mx + xx, my + yy)] >= 4) ab++;
+			noise[c] *= 1 - (noise[c] < 0 ? P.dream_unhush : P.noise_fade * (1 + P.deep_swallow * ab / 25.f)); stillness(c); if (noise[c] < P.noise_wake) continue;
 		int cx = c % NW * 8, cy = c / NW * 8, deep = 0, at = -1; for (int y = cy; y < cy + 8 && y < H; y++) for (int x = cx; x < cx + 8 && x < W; x++) if (depth[id(x, y)] >= 1.6f) { deep++; if (rng.i(deep) == 0) at = id(x, y); }
 		if (deep < 14) { noise[c] = std::min(noise[c], P.noise_wake * 1.2f); continue; }
 		for (int yy = -2; yy <= 2; yy++) for (int xx = -2; xx <= 2; xx++) { int X = c % NW + xx, Y = c / NW + yy; if (X >= 0 && Y >= 0 && X < NW && Y < NH) noise[Y * NW + X] *= 0.1f; }

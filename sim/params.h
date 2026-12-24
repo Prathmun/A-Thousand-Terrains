@@ -15,6 +15,7 @@ X(grass_grow,       0.004f,  "how fast grass roots spread toward moisture") \
 X(root_decay,       0.0012f, "how fast untended roots sink back to what the moisture feeds") \
 X(arid_heal,        0.00035f,"how fast living roots make dry ground hold water again") \
 X(reed_rate,        0.00009f,"chance per second that rooted banks close over a shallow tile") \
+X(leaf_fall,        0.0010f, "how fast rooted banks silt up the deep water they lean over") \
 X(stump_s,          420,     "seconds a stump takes to rot") \
 /* --- animals --- */ \
 X(boar_rate,        0.0010f, "chance per second a wooded tile hides a new boar, if none is near") \
@@ -87,6 +88,7 @@ X(noise_crab,       0.050f,  "noise a crab makes in deep water per second") \
 X(noise_coral,      0.012f,  "noise a piece of coral beside deep water makes per second") \
 X(noise_orb,        0.20f,   "noise an orbholder makes crossing the abyss per second") \
 X(noise_fade,       0.012f,  "share of the noise that fades per second") \
+X(deep_swallow,     4,       "how much faster noise dies over open abyss than over a shore") \
 X(noise_wake,       22,      "noise that wakes a Dreamer") \
 X(dream_hp,         130,      "a young Dreamer's health") \
 X(dream_deepen,     0.55f,   "depth added at a Dreamer's centre per second of anger spent") \

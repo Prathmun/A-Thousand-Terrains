@@ -16,7 +16,7 @@ def seeds(s):
 
 def run(seed, a):
     base = os.path.join(a.out, f"s{seed}")
-    cmd = [os.path.join(ROOT, "bin", "lab.exe"), "--seed", str(seed), "--minutes", str(a.minutes), "--every", str(a.every), "--events", "--colonies", base + ".tsv"]
+    cmd = [a.lab, "--seed", str(seed), "--minutes", str(a.minutes), "--every", str(a.every), "--events", "--colonies", base + ".tsv"]
     if a.dump: cmd += ["--dump", base + ".map"]
     for s in a.set: cmd += ["--set", s]
     flags = getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
@@ -42,7 +42,7 @@ def summary(rows):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(); p.add_argument("--seeds", default="1-10"); p.add_argument("--minutes", type=int, default=240); p.add_argument("--every", type=int, default=60)
-    p.add_argument("--set", action="append", default=[]); p.add_argument("--out", default=os.path.join(ROOT, "lab_out")); p.add_argument("--jobs", type=int, default=max(1, int(os.cpu_count() * 0.6))); p.add_argument("--dump", action="store_true")
+    p.add_argument("--set", action="append", default=[]); p.add_argument("--out", default=os.path.join(ROOT, "lab_out")); p.add_argument("--jobs", type=int, default=max(1, int(os.cpu_count() * 0.6))); p.add_argument("--lab", default=os.path.join(ROOT, "bin", "lab.exe")); p.add_argument("--dump", action="store_true")
     a = p.parse_args(); os.makedirs(a.out, exist_ok=True); t = time.time(); S = seeds(a.seeds)
     with ThreadPoolExecutor(a.jobs) as ex: res = list(ex.map(lambda s: run(s, a), S))
     bad = [s for s, rc in res if rc]

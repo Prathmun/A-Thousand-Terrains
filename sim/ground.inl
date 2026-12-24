@@ -28,6 +28,7 @@ void updateTile(int i) {                     // once a second for every tile
 		if (t == T_WEED && depth[i] < 3.9f) { int j = step(i, rng.i(4)); if (j >= 0 && depth[j] >= 3.5f && rng.p(P.kelp_wall * 10)) raise(j, 0.35f, 0, 2.6f); }   // kelp holds what sinks
 		if (t == T_NONE && depth[i] < 4 && rng.p(P.weed_rate * (depth[i] < 1.6f ? 3 : 1))) { thing[i] = T_WEED; tage[i] = now; }
 		if (depth[i] < 4 && r < P.fish_rate && wetxy(x + 1, y) && wetxy(x, y + 1) && wetxy(x + 1, y + 1)) spawn(U_FISH, i, 0, 1);
+		else if (depth[i] >= 1.3f) { int d = rng.i(4), j = step(i, d); if (j >= 0 && !wet(j) && roots[j] >= 0.42f) raise(i, P.leaf_fall * 4, 0, 1.2f); }   // leaf-fall builds a shelf under a living bank
 		if (depth[i] < 1.6f) { int banks = 0; for (int d = 0; d < 4; d++) { int j = step(i, d); if (j >= 0 && !wet(j) && roots[j] >= 0.42f) banks++; } float c = banks >= 2 ? P.reed_rate * (banks - 1) * (t == T_WEED ? 2.5f : 1) : 0; if (tend[i]) c += P.reed_rate * 22 * (banks > 0); if (c > 0 && rng.p(c)) { bool reef = false; for (int d = 0; d < 4; d++) { int j = step(i, d); if (j >= 0 && thing[j] == T_CORAL) reef = true; } if (!reef) toLand(i, tend[i], 0.32f); } }
 		return;
 	}
