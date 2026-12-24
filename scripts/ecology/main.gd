@@ -32,6 +32,7 @@ func _ready() -> void:
 	else: new_world(randi() % 100000)
 	if test.has("zoom"): zoom_i = int(test.zoom)
 	if test.has("x"): cam = Vector2(float(test.x), float(test.y)) * 8; cam_to = cam
+	if test.has("wander"): wander = true; hud.refresh(true)
 	if test.has("shot"): run_test()
 
 func keep_old() -> bool:                     # a world from an older build is copied once, before this build first saves over it

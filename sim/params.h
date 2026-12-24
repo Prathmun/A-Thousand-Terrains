@@ -89,9 +89,11 @@ X(coral_rise,       0.0015f,  "how fast coral raises deep water beside it") \
 X(coral_crumble,    0.0030f, "chance per second untended coral crumbles") \
 X(coral_old_s,      700,     "age at which coral crowded by other coral starts to fill with sand") \
 X(coral_islet,      0.0030f, "chance per second such coral becomes land") \
-X(coral_fresh,      24,      "deep water (tiles / 4, within some 20 tiles) below which coral starts to bleach") \
+X(coral_fresh,      36,      "deep water (tiles / 4, within some 20 tiles) below which coral starts to bleach") \
 X(coral_bleach,     0.0025f, "chance per second old coral dies where there is no deep water near") \
 X(stale_fill,       0.0006f, "chance per second a rooted bank closes over a shallow with no deep water near") \
+X(spring_rate,      0.000002f, "chance per second a grown tree in old forest opens a spring, where hardly any deep water is left near") \
+X(spring_fresh,     10,      "deep water (tiles / 4, within some 20 tiles) below which roots reach for a spring") \
 X(reef_weed,        0.010f,  "extra seaweed per coral per second") \
 X(reef_fish,        0.0022f, "extra fish per coral per second") \
 X(crab_molt_coral,  55,      "coral per great crab that can molt") \

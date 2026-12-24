@@ -35,6 +35,7 @@ Built from the notes in `docs/playtest-notes.md`, on top of the ecology build be
 - **Vessels** can fold a ring of coral around a Dreamer and hold it asleep. The ring needs tending.
   Reefs that split in anger go to war. Coral crowded by other coral silts up into land, and coral with
   no deep water near bleaches grey and dies, so Vessels need the deep that Dreamers make.
+- **Springs:** old forest opens a pond where hardly any deep water is left near it.
 - **Violet motes** over the abyss show how long nothing has stirred there.
 - `tools/try.sh name minutes seeds` runs many worlds and tells what the big peoples did.
 

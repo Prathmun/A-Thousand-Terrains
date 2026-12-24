@@ -20,6 +20,11 @@ void rabbit(int u) {
 	stroll(a, u, 0.4f, 2.6f, pass);
 }
 
+void spring(int at, u16 w) {                  // old roots, with no deep water left near them, break through to it
+	int x = at % W, y = at / W, trees = countDisc(x, y, 4, [&](int j) { return thing[j] == T_TREE; }); if (trees < 9) return;
+	float R = rng.r(4.5f, 7.5f); Noise n((u32)rng.next()); disc(x, y, R + 3, [&](int j, float d) { d += n.fbm(j % W / 4.f, j / W / 4.f) * 4; if (d > R || thing[j] == T_RING || thing[j] == T_BUILDING || thing[j] == T_CORAL) return; if (!wet(j)) toWater(j, w); if (wet(j)) deepen(j, std::min(3.2f, (R - d) * 0.8f), w); });
+	breathe(); say(E_WONDER, w, x, y, w ? "The roots of " + cs[w].name + " find deep water, and a spring opens" : "Old roots find deep water, and a spring opens in the forest");
+}
 void updateTile(int i) {                     // once a second for every tile
 	int x = i % W, y = i / W; u8 t = thing[i]; float r = rng.f();
 	if (item[i]) { iage[i] += 1; float life = item[i] == I_HULK || item[i] == I_DREAMER ? P.corpse_s * 4 : item[i] == I_LOG ? 240 : item[i] == I_BOAR ? 90 : P.corpse_s; if (iage[i] > life) { if (wet(i) && item[i] == I_FISH && depth[i] > 1.4f) { raise(i, P.silt, 0, 1); for (int d = 0; d < 4; d++) { int j = step(i, d); if (j >= 0 && wet(j) && depth[j] > 1.4f) raise(j, P.silt * 0.4f, 0, 1); } } if (item[i] == I_RABBIT) tryRing(i, true); item[i] = I_NONE; } }
@@ -48,7 +53,7 @@ void updateTile(int i) {                     // once a second for every tile
 	if (sm > 0 && R > 0.3f) smooth[i] = std::max(0.5f, smooth[i] - 0.001f);
 	bool open = t == T_NONE && item[i] == I_NONE;
 	switch (t) {
-		case T_TREE: { float age = now - tage[i]; if (thp[i] < 9 && age > P.tree_grow_s && !(thp[i] % 3)) { thp[i] = 9; } if (R < 0.3f && rng.p(0.004f)) { thing[i] = T_STUMP; tage[i] = now; } else if (age > P.tree_grow_s && rng.p(P.tree_creep)) { int j = step(i, rng.i(4)); if (j >= 0 && !wet(j) && !mark[j] && smooth[j] < 0.7f && roots[j] < std::min(0.95f, moist[j])) { roots[j] = std::min(0.95f, roots[j] + 0.06f); if (!wet(j) && thing[j] == T_BUILDING) hitBuilding(tcol[j], 6, 0); } }
+		case T_TREE: { float age = now - tage[i]; if (age > P.tree_grow_s && rng.p(P.spring_rate) && fresh[ncell(i)] < P.spring_fresh) { spring(i, w); break; } if (thp[i] < 9 && age > P.tree_grow_s && !(thp[i] % 3)) { thp[i] = 9; } if (R < 0.3f && rng.p(0.004f)) { thing[i] = T_STUMP; tage[i] = now; } else if (age > P.tree_grow_s && rng.p(P.tree_creep)) { int j = step(i, rng.i(4)); if (j >= 0 && !wet(j) && !mark[j] && smooth[j] < 0.7f && roots[j] < std::min(0.95f, moist[j])) { roots[j] = std::min(0.95f, roots[j] + 0.06f); if (!wet(j) && thing[j] == T_BUILDING) hitBuilding(tcol[j], 6, 0); } }
 			if (rng.p(P.boar_rate) && isForest(i)) { int d = rng.i(4), j = step(i, d); u16 o = owner[i]; float room = P.boar_room * (o && cs[o].path == 3 && cs[o].kind == C_ORC ? 0.55f : w ? 0.7f : 1.f); if (j >= 0 && walk(j) && !countUnits(x, y, room, U_BOAR)) spawn(U_BOAR, j, 0, 4); } break; }
 		case T_CACTUS: if (R > 0.35f && rng.p(0.004f)) thing[i] = T_NONE; else if (rng.p(P.cactus_crack * 25)) { int j = step(i, rng.i(4)); if (j >= 0 && !wet(j) && smooth[j] > 0.3f) smooth[j] = std::max(0.2f, smooth[j] - 0.12f); } break;
 		case T_BERRY: if (R < 0.2f || R > 0.68f) { if (rng.p(0.01f)) thing[i] = T_NONE; } else if (rng.p(P.rabbit_rate) && countUnits(x, y, 5, U_RABBIT) < 1) spawn(U_RABBIT, i, 0, 2); break;

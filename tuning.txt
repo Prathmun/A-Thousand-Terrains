@@ -81,9 +81,11 @@
 # coral_crumble = 0.003           # chance per second untended coral crumbles
 # coral_old_s = 700               # age at which coral crowded by other coral starts to fill with sand
 # coral_islet = 0.003             # chance per second such coral becomes land
-# coral_fresh = 24                # deep water (tiles / 4, within some 20 tiles) below which coral starts to bleach
+# coral_fresh = 36                # deep water (tiles / 4, within some 20 tiles) below which coral starts to bleach
 # coral_bleach = 0.0025           # chance per second old coral dies where there is no deep water near
 # stale_fill = 0.0006             # chance per second a rooted bank closes over a shallow with no deep water near
+# spring_rate = 2e-06             # chance per second a grown tree in old forest opens a spring, where hardly any deep water is left near
+# spring_fresh = 10               # deep water (tiles / 4, within some 20 tiles) below which roots reach for a spring
 # reef_weed = 0.01                # extra seaweed per coral per second
 # reef_fish = 0.0022              # extra fish per coral per second
 # crab_molt_coral = 55            # coral per great crab that can molt
