@@ -28,7 +28,7 @@ struct Draw {
 		for (int i = 0; i < w.N; i++) {
 			a[i * 4] = q(w.depth[i] / 6.375f); a[i * 4 + 1] = q(w.roots[i]); a[i * 4 + 2] = q(w.smooth[i]); a[i * 4 + 3] = q(w.arid[i]);
 			for (int k = 0; k < 3; k++) e[i * 4 + k] = w.light[(size_t)i * 3 + k]; e[i * 4 + 3] = q(w.quiet[w.ncell(i)] / w.P.dream_fall_s);
-			b[i * 4] = w.mark[i]; b[i * 4 + 1] = q(w.flood[i]); b[i * 4 + 2] = w.thing[i] == T_CORAL ? (u8)(1 + std::min(250.f, (w.now - w.tage[i]) / 6)) : 0; int c0 = w.owner[i]; bool dead = b[i * 4 + 2] && !w.cs[w.tcol[i]].alive; b[i * 4 + 3] = (u8)((w.tend[i] ? 1 : 0) | (c0 ? w.cs[c0].kind << 1 : 0) | (dead ? 32 : 0) | (w.thing[i] == T_CORAL && w.cs[w.tcol[i]].flag ? 64 : 0));
+			b[i * 4] = w.mark[i]; b[i * 4 + 1] = q(w.flood[i]); b[i * 4 + 2] = w.thing[i] == T_CORAL ? (u8)(1 + std::min(250.f, (w.now - w.tage[i]) / 6)) : 0; int c0 = w.owner[i]; bool dead = b[i * 4 + 2] && (!w.cs[w.tcol[i]].alive || (w.fresh[w.ncell(i)] < w.P.coral_fresh && w.now - w.tage[i] > w.P.coral_old_s && h1(i) > w.fresh[w.ncell(i)] / w.P.coral_fresh)); b[i * 4 + 3] = (u8)((w.tend[i] ? 1 : 0) | (c0 ? w.cs[c0].kind << 1 : 0) | (dead ? 32 : 0) | (w.thing[i] == T_CORAL && w.cs[w.tcol[i]].flag ? 64 : 0));
 			if (c0) { u32 r = w.cs[c0].rgb; c[i * 4] = r >> 16; c[i * 4 + 1] = r >> 8 & 255; c[i * 4 + 2] = r & 255; c[i * 4 + 3] = (u8)(1 + c0 % 255); }
 		}
 	}

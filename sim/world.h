@@ -66,6 +66,7 @@ struct World {
 	std::vector<float> noise, quiet; int NW = 0, NH = 0; u32 nextUid = 1; bool webDirty = true;
 	i32 landCount[L_KINDS] = {}, domCount[C_KINDS] = {}, abyss = 0; u32 changes = 0, spill = 0, births[C_KINDS] = {}, deaths[C_KINDS] = {}, kinds[U_KINDS] = {};
 	std::vector<u8> light;                      // the light of the letters, three bytes a tile: red war, green growth, blue water
+	std::vector<u8> fresh;                      // deep water near each 8x8 cell, in 24ths: coral cannot live long without it
 	// scratch, not saved
 	Fx fxq[256]; u32 fxn = 0; std::vector<i32> white;
 	Edt edt; std::vector<float> dist, sand; std::vector<u32> seen; std::vector<u8> par; std::vector<i32> q; u32 stamp = 0; std::vector<i32> hilb, hilbAt;

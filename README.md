@@ -20,6 +20,24 @@ Early days: right now this is a bare Godot project with an empty main scene.
 The game renders at 320x180 and scales up by whole numbers, with nearest-neighbor
 filtering, so 8x8 pixel art stays crisp.
 
+## Playtest build 1 (branch `playtest-1`)
+
+Built from the notes in `docs/playtest-notes.md`, on top of the ecology build below.
+
+- **Click any creature** for a card: what it is doing, its health, whose it is, and a Follow button.
+  Rest the pointer on anything for a short tooltip.
+- **Deeds** (`T`): an icon over a unit says what it is doing. Every people uses the same icons,
+  motions and colours: red harm, yellow gathering, orange building, white writing, green growing,
+  blue water, violet stillness. A square opening in the colour means it is done.
+- **Rune light:** a clan's letters glow with what it has lived through (red war, green growth,
+  blue water), and overlapping light adds. What each colour does is in `sim/runes.inl`.
+- **Dreamers** wake rarely and leave a bed of new abyss where they sink.
+- **Vessels** can fold a ring of coral around a Dreamer and hold it asleep. The ring needs tending.
+  Reefs that split in anger go to war. Coral crowded by other coral silts up into land, and coral with
+  no deep water near bleaches grey and dies, so Vessels need the deep that Dreamers make.
+- **Violet motes** over the abyss show how long nothing has stirred there.
+- `tools/try.sh name minutes seeds` runs many worlds and tells what the big peoples did.
+
 ## The ecology build (branch `overnight/ecology`)
 
 The whole game in one simulation: five peoples, each with a geometry, on one map that only

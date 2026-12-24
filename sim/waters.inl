@@ -60,7 +60,7 @@ void crab(int u) {
 	if (!walkOn(a, u, 2.5f, pass)) return; here = id(a.x, a.y); int home = id(C.x, C.y);
 	if (depth[here] >= 1.6f) noise[ncell(here)] += P.noise_crab;
 	int foe = -1; unitsNear(a.x, a.y, 2.2f, [&](int o, float) { const Unit &b = us[o]; if ((b.k == U_DREAMER && !b.party) || (b.k == U_CRAB && b.col != a.col && (cs[b.col].flag != C.flag) && (C.flag || cs[b.col].flag))) foe = o; });
-	if (foe >= 0 && (us[foe].k == U_CRAB || countUnits(a.x, a.y, 4, U_CRAB) >= 3)) { a.face = us[foe].x < a.x; a.wait = 1; a.act = A_FIGHT; a.tgt = id(us[foe].x, us[foe].y); hurt(foe, 1, a.col); if (us[foe].k == U_DREAMER && us[foe].hp < us[foe].mhp * P.fold_catch && C.tier == 3 && captive(a.col) < 0) bindDreamer(foe, a.col); return; }
+	if (foe >= 0 && (us[foe].k == U_CRAB || countUnits(a.x, a.y, 4, U_CRAB) >= 3)) { a.face = us[foe].x < a.x; a.wait = 1; a.act = A_FIGHT; a.tgt = id(us[foe].x, us[foe].y); hurt(foe, 1, a.col); if (us[foe].k == U_DREAMER && us[foe].hp < us[foe].mhp * P.fold_catch && us[foe].food > 60 && C.tier == 3 && captive(a.col) < 0) bindDreamer(foe, a.col); return; }
 	int t = a.tgt; switch (a.act) {
 		case A_PICK: if (t >= 0 && far(t, here) <= 1 && (item[t] == I_FISH || item[t] == I_CRAB || item[t] == I_DREAMER || item[t] == I_HULK)) { int m = item[t] == I_FISH ? 1 : item[t] == I_CRAB ? 2 : 6; item[t] = I_NONE; did(DO_FETCH, t); a.carry += (u8)(P.coral_per_fish * m); if (a.food > 60) a.food -= 60; a.wait = 1; a.act = 0; return; } break;
 		case A_HUNT: if (same(a.tun, a.tuid)) { Unit &f = us[a.tun]; if (far(id(f.x, f.y), here) <= 1) { did(DO_HUNT, id(f.x, f.y)); remove(a.tun); a.food = 0; a.val = P.crab_digest_s; a.carry += (u8)P.coral_per_fish; a.wait = 1; a.act = 0; return; } } break;
@@ -91,7 +91,7 @@ void crab(int u) {
 bool onFold(int i, int cx, int cy) const { float d = hypotf((float)(i % W - cx), (float)(i / W - cy)); return d >= 3.5f && d < 4.6f; }
 int captive(int c) const { int u = cs[c].banner; return u >= 0 && u < (int)us.size() && us[u].k == U_DREAMER && us[u].party && us[u].tun == c ? u : -1; }
 void bindDreamer(int u, int c) {
-	Unit &a = us[u]; Colony &C = cs[c]; a.party = 1; a.sleep = 1; a.tun = c; a.val = 0; a.top = 0; a.act = 0; a.plen = a.ppos = 0; C.banner = u; C.aux = 0; C.aux2 = -100;
+	Unit &a = us[u]; Colony &C = cs[c]; a.party = 1; a.sleep = 1; a.tun = c; a.val = 0; a.top = 0; a.act = 0; a.plen = a.ppos = 0; C.banner = u; C.aux = 0; C.aux2 = -160;
 	say(E_WONDER, c, a.x, a.y, C.name + " begins to fold itself around " + cs[a.col].name);
 }
 void loose(int u) {                          // it wakes, and it is not the thing that went to sleep
@@ -101,12 +101,12 @@ void loose(int u) {                          // it wakes, and it is not the thin
 }
 void tendFold(int c) {                       // once a second
 	Colony &C = cs[c]; int u = captive(c); if (u < 0) { C.banner = -1; if (C.tier == 4) C.tier = 3; return; } int cx = us[u].x, cy = us[u].y, ring = 0, shut = 0, crack = -1;
-	disc(cx, cy, 5, [&](int i, float) { if (!onFold(i, cx, cy) || !wet(i)) return; ring++; if (thing[i] == T_CORAL && tcol[i] == c) { shut++; if (rng.i(shut) == 0) crack = i; } }); C.aux = ring ? (float)shut / ring : 1;
+	disc(cx, cy, 5, [&](int i, float) { if (!onFold(i, cx, cy) || !wet(i)) return; ring++; if (thing[i] == T_CORAL && tcol[i] == c) { shut++; if (rng.i(shut) == 0) crack = i; } else if (thing[i] == T_CORAL && cs[tcol[i]].flag == C.flag && C.tier == 3) tcol[i] = (u16)c; }); /* kin give up what stands on the ring */ C.aux = ring ? (float)shut / ring : 1;
 	if (crack >= 0 && rng.p(P.fold_strain)) { thing[crack] = T_NONE; did(DO_FIGHT, crack); }
-	if (C.aux >= 0.9f && C.tier == 3) { C.tier = 4; C.aux2 = 0; say(E_TIER, c, cx, cy, C.name + " closes the last fold, and holds " + cs[us[u].col].name + " dreaming"); }
+	if (C.aux >= 0.8f && C.tier == 3) { C.tier = 4; C.aux2 = 0; say(E_TIER, c, cx, cy, C.name + " closes the last fold, and holds " + cs[us[u].col].name + " dreaming"); }
 	if (C.aux < 0.6f) C.aux2 += 1; else if (C.tier == 4) C.aux2 = std::max(0.f, C.aux2 - 1); if (C.aux2 > P.fold_slip_s) { loose(u); return; }
 	for (int yy = -5; yy <= 5; yy++) for (int xx = -5; xx <= 5; xx++) { int X = cx / 8 + xx, Y = cy / 8 + yy; if (X >= 0 && Y >= 0 && X < NW && Y < NH) noise[Y * NW + X] = std::min(noise[Y * NW + X], P.noise_wake * 0.5f); }
-	if (C.tier == 4 && rng.p(P.fold_dream)) { int n = 0, w = -1; for (size_t k = 0; k < us.size(); k++) if (us[k].k == U_CRAB && us[k].col == c && us[k].carry < 6 && rng.i(++n) == 0) w = (int)k; if (w >= 0) { us[w].carry++; us[w].food = std::max(0.f, us[w].food - 30); } }
+	if (rng.p(P.fold_dream * (C.tier == 4 ? 1 : 2.5f))) { int n = 0, w = -1; for (size_t k = 0; k < us.size(); k++) if (us[k].k == U_CRAB && us[k].col == c && us[k].carry < 6 && rng.i(++n) == 0) w = (int)k; if (w >= 0) { us[w].carry++; us[w].food = std::max(0.f, us[w].food - 30); } }
 }
 void muster(int c, int foe, float s) { Colony &C = cs[c]; C.goal = foe; C.hungry = now + s; int want = C.pop / 2; for (Unit &a : us) if (want > 0 && a.k == U_CRAB && a.col == c && !a.party) { a.party = 1; a.plen = a.ppos = 0; a.act = 0; want--; } }
 void reefWar(int c) {                        // the split between good and evil, still being argued
@@ -147,7 +147,13 @@ void hulk(int u) {                           // digs a river as it goes
 	if (solid(j)) { a.wait = 0.9f; hitThing(j, 7, -1, a.col); if (thing[j] == T_STUMP) thing[j] = T_NONE; return; } a.path[0] = (u8)d; a.plen = 1; a.ppos = 0;
 }
 
+void breathe() {                             // once every ten seconds: how much deep water there is around each cell
+	std::vector<int> d(NW * NH, 0); for (int i = 0; i < N; i++) if (depth[i] >= 2) d[ncell(i)]++;
+	for (const Unit &a : us) if (a.k == U_DREAMER && a.party) d[ncell(id(a.x, a.y))] += 400;   // a held sleeper is deep enough for any reef
+	for (int y = 0; y < NH; y++) for (int x = 0; x < NW; x++) { int n = 0; for (int yy = -2; yy <= 2; yy++) for (int xx = -2; xx <= 2; xx++) if (x + xx >= 0 && y + yy >= 0 && x + xx < NW && y + yy < NH) n += d[(y + yy) * NW + x + xx]; fresh[y * NW + x] = (u8)std::min(255, n / 4); }
+}
 void noiseTick() {                           // once a second
+	if (tick % 100 == 6) breathe();
 	for (Unit &a : us) if (a.k == U_FISH && depth[id(a.x, a.y)] >= 1.6f) noise[ncell(id(a.x, a.y))] += P.noise_fish;
 	for (int c = 0; c < NW * NH; c++) {
 		int mx = std::min(W - 1, c % NW * 8 + 4), my = std::min(H - 1, c / NW * 8 + 4), ab = 0; for (int yy = -8; yy <= 8; yy += 4) for (int xx = -8; xx <= 8; xx += 4) if (in(mx + xx, my + yy) && depth[id(mx + xx, my + yy)] >= 4) ab++;
