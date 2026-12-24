@@ -23,3 +23,14 @@ Quotes are his words.
    water, so they all run down the same slope and starve in the same pocket.
 7. **The Vessel apex needs a fall.** On an empire folding its coral around a Dreamer: "That sounds
    interesting. There still needs to be a way for them to fall from their apex occasionally".
+8. **How the Vessel apex falls (agreed).** "That apex fall works." The empire holds a Dreamer asleep
+   inside unbroken coral; if the reef divides and the ring is cut, the Dreamer wakes inside it.
+   Added by him: "Perhaps the capture folds require tending so a war elsewhere could precipitate
+   them losing control."
+
+## Ideas, not requests
+
+- **Runes that mean something.** "No changes on the runes yet". "I guess runes meaning something
+  might be something interesting to explore mechanically. Visually they could glow in different
+  colors and combine based on light blending rules. The mechanics of the runes could be themed to
+  their color. Just an idea."
